@@ -30,7 +30,8 @@ permissions: {}
 env:
   RUST_VERSION: '1.100.1'
   ZIG_VERSION: '0.17.1'
-  NODE_VERSION: '26'
+  # SPEC.md rule 1.3 pins node 26.13 (ICU 78.3, tz data 2026e). The reference harness refuses another node.
+  NODE_VERSION: '26.13'
   PHP_VERSION: '8.5'
 
 jobs:

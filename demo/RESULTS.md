@@ -30,7 +30,7 @@ Exit code 0. Before the setup scripts it named each fault and its script: `proce
 
 Method:
 
-- Programs: the 10 gold programs and the 80 model-written programs (4 models x 2 variants x 10 tasks) of the corpus tool set "shop" (`spikes/corpus`).
+- Programs: the 10 gold programs and the 80 model-written programs (4 models x 2 variants x 10 tasks) of the corpus tool set "shop". The programs and the shop data are the copies in `packages/laravel-mcp/tests/Fixtures/shop`.
 - Each program is one JSON-RPC `tools/call execute_code` to `POST /mcp/corpus` of this app, in process through the HTTP kernel (routes, middleware, the laravel/mcp transport; a new application for each request). The route serves `CorpusShopServer`: all 17 shop tools under `CodeMode::class`, as a synthetic admin, because 9 programs call `create_refund`.
 - Reference: the same request with the runner name `reference`: `CodeMode\Testing\ReferenceRunner`, which runs `packages/codemode/reference/run-node.mjs` (contract version 1) on node 26.13 over the stdio bridge. So the reference and the runners use the same route, host, bridge, PHP tools and data.
 - Clock: `Carbon::setTestNow('2026-12-01T00:00:00Z')` in the command. The host passes `nowMs` 1796083200000 and seed 1 to every runner and to the reference (rule 14.13). No runner config pins the clock.
@@ -50,7 +50,7 @@ No program is not same, so there is no cause to give. No run needed a retry. Eac
 
 Control (`--real-clock`: the runners get the real clock and a random seed, the reference stays at 2026-12-01; local runners only; 14:05 UTC): interpreter, process, workerd and sandbox each give 77 same and 13 different. The 13 are the same programs on all four: fable-a-t05, fable-a-t08, fable-b-t05, fable-b-t08, haiku-b-t05, opus-a-t05, opus-a-t08, opus-b-t05, opus-b-t08, sonnet-a-t05, sonnet-a-t08, sonnet-b-t05, sonnet-b-t08. Each reads the clock. So the Carbon pin is what makes them same, on workerd and Cloudflare too.
 
-In an earlier run of this step (13:11 UTC) the Worker refused every run for 4 minutes with `capacity`: "The daily cap of 60000 Dynamic Workers is reached for 2026-12-12 (UTC)". See NOTES.md, O6. The run above had no refusal.
+In an earlier run of this step (13:11 UTC) the Worker refused every run for 4 minutes with `capacity`: "The daily cap of 60000 Dynamic Workers is reached for 2026-12-12 (UTC)". The cause was a fault of the cap counter of the loader: it reserved counts in blocks and lost the unused part of each block, so it counted more starts than Cloudflare did. The loader now adds 1 for each start. The run above had no refusal.
 
 Raw answers: `storage/app/matrix/<runner>/<program>.json`, summary `storage/app/matrix/summary.json` (git-ignored).
 
@@ -99,7 +99,7 @@ Server run logs: interpreter 63 runs, process 63, workerd 63, sandbox 63, cloudf
 - `aborted` has `toolCalls` 1: `demo-stop` stops the second call before it reaches the host bridge.
 - With `CODEMODE_ENABLED=false` laravel/mcp has no execute_code, so the `off` answer of the host does not reach an MCP client.
 - The row `misconfigured (enabled)` was run again on 2026-12-13 with `CODEMODE_ENABLED=yes` (`--only`, the interpreter runner). Before, it used `CODEMODE_ENABLED=0`. Since rule 14.6 of 2026-12-13, `0` is off like `false`, and only a value that is not a boolean setting (`yes`, `on`, `2`) gives `misconfigured`.
-- The host fault of the tool list is reported once for one request (it was twice before the fix of NOTES.md, F1).
+- The host fault of the tool list is reported once for one request (it was twice before a fix in codemode/laravel: `HostBridge::definitions()` now throws the kept fault and does not read the tools again).
 
 ## 5. Time of one `execute_code` call over HTTP
 

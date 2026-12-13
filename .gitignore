@@ -1,6 +1,5 @@
 .cache/
 .tools/
-forks/
 vendor/
 # Source that sits in a folder named vendor. A release from git needs it.
 !packages/codemode/reference/vendor/

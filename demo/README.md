@@ -221,7 +221,7 @@ scripts/mcp-session.sh http://127.0.0.1:8000 "$TOKEN" resources/codemode/biggest
 
 ## Results
 
-Last full run 2026-12-12, 14:02 to 14:07 UTC, PHP 8.6.0, Laravel 13.46.0. Details and method: `RESULTS.md`. Obstacles and package faults: `NOTES.md`.
+Last full run 2026-12-12, 14:02 to 14:07 UTC, PHP 8.6.0, Laravel 13.46.0. Details and method: [`RESULTS.md`](RESULTS.md).
 
 | Runner | `codemode:runners` | Corpus: same / unsupported / different (of 90) | MCP session over HTTP | `execute_code` over HTTP, 6 tool calls: median / p95 ms |
 |---|---|---|---|---|
