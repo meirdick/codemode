@@ -16,8 +16,7 @@ const nimbusConfig = defineNimbusConfig({
   description:
     "Code mode for laravel/mcp servers and laravel/ai agents: the model writes one JavaScript program that calls your tools, and a runner executes it.",
   locale: "en",
-  // The repository is not public yet, so the header has no GitHub link.
-  github: process.env.CODEMODE_REPO_URL ?? null,
+  github: process.env.CODEMODE_REPO_URL ?? "https://github.com/meirdick/codemode",
   socialImageAlt: "Code mode for Laravel documentation",
   // The home site owns the origin root, so these docs publish no
   // /.well-known discovery files of their own.

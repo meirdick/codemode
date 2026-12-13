@@ -2,7 +2,7 @@
 
 The releases of the packages in this repository. Before 1.0.0, a minor version can break.
 
-## 0.1.0 (Unreleased)
+## 0.1.0 (2026-12-13)
 
 The first public release. All packages implement contract version 1 and require `codemode/codemode` ^0.1.1.
 

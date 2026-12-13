@@ -66,7 +66,7 @@ When the URL and the token are already set, `codemode:install cloudflare` only c
 | Option / Variable | Purpose |
 | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID` | Required environment variable naming the target Cloudflare account. |
-| `WRANGLER=/path/to/wrangler` | Optional `wrangler` command (for example `$PWD/node_modules/.bin/wrangler` or `"npx wrangler"`, split at spaces). Give a path as an absolute path: the script runs `wrangler` from a temporary folder. A path with a space does not work. |
+| `WRANGLER=/path/to/wrangler` | Optional `wrangler` command (for example `$PWD/node_modules/.bin/wrangler` or `"npx wrangler"`, split at spaces). A relative path with a slash (for example `node_modules/.bin/wrangler`) resolves from the directory you run the script in. A path with a space does not work. |
 | `--env-file PATH` | Target env file to update instead of `./.env`. |
 | `--keep-token` | Redeploys Worker code after `composer update` without rotating `RUNNER_TOKEN` or editing `.env`. |
 | `--name NAME` | Worker name (must start with `codemode-`; lowercase letters, digits, and `-`, at most 63 characters). Default: `CODEMODE_CLOUDFLARE_WORKER` of the env file, else the name in its URL, else `codemode-runner`. |

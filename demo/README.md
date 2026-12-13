@@ -2,7 +2,7 @@
 
 Code mode gives a laravel/mcp server or a laravel/ai agent one more tool, `execute_code`. The model writes one JavaScript program that calls your tools as `tools.<name>({...})`. A runner executes it. Only the program's result goes back to the model, so a task that needs ten tool calls takes one model turn.
 
-The packages are not published yet. The commands below are the commands after publication; [Run this demo](#run-this-demo) shows how to run them today from this repository.
+The packages are on Packagist at version 0.1. [Run this demo](#run-this-demo) shows how to run the demo app of this repository.
 
 ## Install, default runner
 

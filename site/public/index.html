@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2315222e'/%3E%3Crect x='3' y='9' width='10' height='4' fill='%23ffdd3c'/%3E%3C/svg%3E">
 <title>Code mode: a better way to use MCP in Laravel</title>
 <meta name="description" content="Add an execute_code tool to laravel/mcp servers and laravel/ai agents. The model writes one JavaScript program over your tools, and only the final answer returns to the model provider.">
@@ -295,7 +294,7 @@
     <a href="#start">Quick start</a>
     <a href="#runners">Runners</a>
     <a href="/docs/">Docs</a>
-    <a href="https://github.com/meirdick/codemode-contract">Contract on GitHub</a>
+    <a href="https://github.com/meirdick/codemode">GitHub</a>
   </nav>
 </header>
 
@@ -310,7 +309,7 @@
     <a href="/docs/privacy/">Data &amp; privacy model</a>
   </div>
 
-  <p class="status"><strong>Pre-release (0.x).</strong> Independent community package, not an official Laravel release. Only <code>codemode/codemode</code> (<code>0.1.0</code>) is published on Packagist today; the remaining Composer packages install once published.</p>
+  <p class="status"><strong>Early release (0.1).</strong> Independent community package, not an official Laravel release. All packages are on Packagist; names and behavior can still change before <code>1.0</code>. Linux is the only tested platform.</p>
 
   <section id="why">
     <h2>Why run a program instead of individual tool calls</h2>
@@ -762,15 +761,15 @@ class ShopAgent implements Agent, HasTools
         <tr><th scope="col">Package</th><th scope="col">Role</th><th scope="col">Status</th></tr>
       </thead>
       <tbody>
-        <tr><td><code>codemode/codemode</code></td><td>Framework-agnostic contract, profile metadata, reference runner, and 175 conformance cases.</td><td><a href="https://packagist.org/packages/codemode/codemode">Packagist 0.1.0</a></td></tr>
-        <tr><td><code>codemode/interpreter</code></td><td>Default pure-PHP JavaScript interpreter runner.</td><td>Unpublished</td></tr>
-        <tr><td><code>codemode/laravel</code></td><td>Shared config, runner manager, <code>Runner</code> facade/fake, schema checks, hints, and Artisan commands.</td><td>Unpublished</td></tr>
-        <tr><td><code>codemode/laravel-mcp</code></td><td><code>HasCodeMode</code> trait, <code>CodeMode::class</code> key, and <code>execute_code</code> meta-tool for <code>laravel/mcp</code>.</td><td>Unpublished</td></tr>
-        <tr><td><code>codemode/laravel-ai</code></td><td><code>CodeMode</code> wrapper tool for <code>laravel/ai</code> agents.</td><td>Unpublished</td></tr>
-        <tr><td><code>codemode/runner-process</code></td><td>Process runner: the <code>codemode-engine</code> binary in a child process with no permissions.</td><td>Unpublished</td></tr>
-        <tr><td><code>codemode/runner-workerd</code></td><td>Local <code>workerd</code> V8 isolate runner and sidecar manager.</td><td>Unpublished</td></tr>
-        <tr><td><code>codemode/runner-cloudflare</code></td><td>Cloudflare Dynamic Worker runner.</td><td>Unpublished</td></tr>
-        <tr><td><code>codemode/runner-sandbox</code></td><td>Sandbox runner: the <code>codemode-engine</code> binary in a new Docker or Podman container per run.</td><td>Unpublished</td></tr>
+        <tr><td><code>codemode/codemode</code></td><td>Framework-agnostic contract, profile metadata, reference runner, and 175 conformance cases.</td><td><a href="https://packagist.org/packages/codemode/codemode">Packagist 0.1.1</a></td></tr>
+        <tr><td><code>codemode/interpreter</code></td><td>Default pure-PHP JavaScript interpreter runner.</td><td><a href="https://packagist.org/packages/codemode/interpreter">Packagist 0.1.0</a></td></tr>
+        <tr><td><code>codemode/laravel</code></td><td>Shared config, runner manager, <code>Runner</code> facade/fake, schema checks, hints, and Artisan commands.</td><td><a href="https://packagist.org/packages/codemode/laravel">Packagist 0.1.0</a></td></tr>
+        <tr><td><code>codemode/laravel-mcp</code></td><td><code>HasCodeMode</code> trait, <code>CodeMode::class</code> key, and <code>execute_code</code> meta-tool for <code>laravel/mcp</code>.</td><td><a href="https://packagist.org/packages/codemode/laravel-mcp">Packagist 0.1.0</a></td></tr>
+        <tr><td><code>codemode/laravel-ai</code></td><td><code>CodeMode</code> wrapper tool for <code>laravel/ai</code> agents.</td><td><a href="https://packagist.org/packages/codemode/laravel-ai">Packagist 0.1.0</a></td></tr>
+        <tr><td><code>codemode/runner-process</code></td><td>Process runner: the <code>codemode-engine</code> binary in a child process with no permissions.</td><td><a href="https://packagist.org/packages/codemode/runner-process">Packagist 0.1.0</a></td></tr>
+        <tr><td><code>codemode/runner-workerd</code></td><td>Local <code>workerd</code> V8 isolate runner and sidecar manager.</td><td><a href="https://packagist.org/packages/codemode/runner-workerd">Packagist 0.1.0</a></td></tr>
+        <tr><td><code>codemode/runner-cloudflare</code></td><td>Cloudflare Dynamic Worker runner.</td><td><a href="https://packagist.org/packages/codemode/runner-cloudflare">Packagist 0.1.0</a></td></tr>
+        <tr><td><code>codemode/runner-sandbox</code></td><td>Sandbox runner: the <code>codemode-engine</code> binary in a new Docker or Podman container per run.</td><td><a href="https://packagist.org/packages/codemode/runner-sandbox">Packagist 0.1.0</a></td></tr>
       </tbody>
     </table>
   </section>

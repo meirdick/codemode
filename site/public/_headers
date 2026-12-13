@@ -1,6 +1,3 @@
-# Pre-release: the packages are not published yet, so search engines must not
-# index this site. Remove this rule at the first release.
 /*
-  X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
