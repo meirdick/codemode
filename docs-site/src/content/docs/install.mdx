@@ -27,6 +27,7 @@ The optional runners need more PHP extensions:
 | `codemode/runner-process` | `ctype` | `curl` (engine download; not needed with `--from`), `pcntl` (clean stop of the install script), `posix` |
 | `codemode/runner-workerd` | `curl`, `json` | `pcntl` (clean `SIGTERM` handling of the sidecar) |
 | `codemode/runner-cloudflare` | `curl`, `json` | none |
+| `codemode/runner-sandbox` | those of `codemode/runner-process` | none |
 
 ## Install with Composer
 
@@ -88,9 +89,10 @@ The interpreter runner works without a setup step. To use another runner, instal
 | `process` (Linux x86_64) | `composer require codemode/runner-process`, then `php artisan codemode:install process`. Run `php artisan codemode:install process --no-interaction` again in each deploy, after `composer install`. See [Process runner](/runners/process/). |
 | `workerd` | `composer require codemode/runner-workerd`, then `php artisan codemode:install workerd` and a supervised `php artisan codemode:start`. See [workerd runner](/runners/workerd/). |
 | `cloudflare` | `composer require codemode/runner-cloudflare`, then `php artisan codemode:install cloudflare` at a terminal; it offers to deploy the Worker. See [Cloudflare runner](/runners/cloudflare/). |
+| `sandbox` (Linux x86_64, Docker or Podman) | `composer require codemode/runner-sandbox`, then `php artisan codemode:install sandbox`. It installs the engine and builds the image on your host. See [Sandbox runner](/runners/sandbox/). |
 
 ## Next steps
 
 - Add code mode to an MCP server: [laravel/mcp servers](/mcp/)
 - Add code mode to an AI agent: [laravel/ai agents](/ai/)
-- Switch to the process, `workerd`, or Cloudflare runner: [Runners](/runners/)
+- Switch to the process, `workerd`, Cloudflare, or sandbox runner: [Runners](/runners/)

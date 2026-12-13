@@ -24,8 +24,8 @@ php artisan codemode:install [<runner>] [--force] [--socket] [--no-bwrap] [--com
 
 | Argument / Option | Default | Description |
 | --- | --- | --- |
-| `runner` | prompt (default `workerd`) | Driver to install: `interpreter`, `process`, `workerd`, `cloudflare`, or a third-party driver. Required when `--no-interaction` is passed. `sandbox` is not released: the command says so and exits `1`. |
-| `args` | none | Extra arguments forwarded after `--` to the runner package's `vendor/bin` setup script (for `process`: `--from=<path>`, `--url=<base url>`, `--to=<path>`). |
+| `runner` | prompt (default `workerd`) | Driver to install: `interpreter`, `process`, `workerd`, `cloudflare`, `sandbox`, or a third-party driver. Required when `--no-interaction` is passed. |
+| `args` | none | Extra arguments forwarded after `--` to the runner package's `vendor/bin` setup script (for `process`: `--from=<path>`, `--url=<base url>`, `--to=<path>`; for `sandbox`: `--build`, `--provider=<docker or podman>`, `--engine=<path>`; a `--provider` must match `CODEMODE_SANDBOX_PROVIDER`). |
 | `--socket` | off | `workerd` only: sets `CODEMODE_WORKERD_URL` to `unix://<realpath(storage)>/codemode/workerd.sock`, replacing a TCP URL. |
 | `--no-bwrap` | off | `workerd` only: skips the `bwrap` probe and writes `CODEMODE_WORKERD_BWRAP=false`. |
 | `--force` | off | `workerd` only: generates a fresh 64-character hex `CODEMODE_WORKERD_TOKEN` even if one exists. |
@@ -41,6 +41,7 @@ For another runner, `--socket`, `--no-bwrap`, and `--force` print a warning and 
 | `process` | Runs `vendor/bin/codemode-engine-install` (it downloads nothing when the engine of this version is in place), runs `return 1` on the engine, and writes `CODEMODE_RUNNER=process` only when that works. With `-- --to=<path>`, also writes `CODEMODE_PROCESS_BINARY=<absolute path>`. With `CODEMODE_PROCESS_BINARY` already set and no arguments, runs no script and only checks that engine; with `-- --from` or `-- --url`, installs the engine at that path. Run it with `--no-interaction` in each deploy, after `composer install`. See [Process runner](/runners/process/). |
 | `workerd` | Runs `vendor/bin/codemode-workerd --install`, checks `bwrap` support (unless `--no-bwrap` or a TCP URL is active), sets `CODEMODE_RUNNER=workerd`, `CODEMODE_WORKERD_BWRAP`, `CODEMODE_WORKERD_URL` (when selecting a socket), and generates `CODEMODE_WORKERD_TOKEN` if missing. Never prints the token. See [workerd runner](/runners/workerd/). |
 | `cloudflare` | If `url` and `token` are already configured, checks `GET /health` with the token and writes `CODEMODE_RUNNER=cloudflare` when the Worker answers. Otherwise, at an interactive terminal, asks for the Worker name and daily cap, checks that no Worker of that name exists, shows a summary, and after a yes runs `vendor/bin/codemode-cloudflare-deploy`, checks `/health`, and writes `CODEMODE_RUNNER=cloudflare`. Without a terminal or with `--no-interaction`, it never deploys: it prints the deploy steps and exits `1`. See [Cloudflare runner](/runners/cloudflare/). |
+| `sandbox` | When `return 1` already runs, writes `CODEMODE_RUNNER=sandbox`. Otherwise checks that `docker` or `podman` (the configured provider) is in `PATH`, runs `vendor/bin/codemode-engine-install` of `codemode/runner-process` (the image needs its static musl engine), runs `vendor/bin/codemode-sandbox-image --build --provider=<provider>`, runs `return 1`, and writes `CODEMODE_RUNNER=sandbox` only when that works. Arguments after `--` replace `--build`, and the configured provider is added when they hold no `--provider`. A `--provider` other than the configured one exits `1` and names `CODEMODE_SANDBOX_PROVIDER`. With `--engine=<path>` it skips the engine step. See [Sandbox runner](/runners/sandbox/). |
 | Third-party driver | Runs the `extra.laravel.codemode-install` script if declared, then writes `CODEMODE_RUNNER=<driver>`. |
 
 If the target runner's Composer package is missing and `STDIN` is an interactive terminal, the command offers to run `composer require` and re-invokes itself with `--no-interaction`.
@@ -52,7 +53,7 @@ Updates to `.env` preserve comments, permissions, symlinks, and surrounding byte
 | Exit code | Condition |
 | --- | --- |
 | `0` | Setup succeeded, or you answered no to the Cloudflare deploy at a terminal (nothing was deployed). |
-| `1` | Missing or unreleased runner package, failed setup script, `return 1` failed on the process engine, relative `CODEMODE_PROCESS_BINARY`, socket path longer than 107 bytes, `bwrap` unavailable in a non-interactive run without `--no-bwrap`, `cloudflare` with no URL and token without a terminal, failed Cloudflare deploy, or a `/health` check that fails (refused token, missing token secret, loader version mismatch, no answer). |
+| `1` | Missing runner package, failed setup script, `return 1` failed on the process engine or the sandbox runner, no `docker` or `podman` in `PATH` for `sandbox`, relative `CODEMODE_PROCESS_BINARY`, socket path longer than 107 bytes, `bwrap` unavailable in a non-interactive run without `--no-bwrap`, `cloudflare` with no URL and token without a terminal, failed Cloudflare deploy, or a `/health` check that fails (refused token, missing token secret, loader version mismatch, no answer). |
 | `2` | Missing `runner` argument under `--no-interaction`, or unrecognized runner name. |
 
 ## `codemode:start`
@@ -92,12 +93,13 @@ php artisan codemode:runners [--all]
 
 Prints all discovered drivers and configured runner blocks, then executes `return 1` on the default runner and on every block whose driver package is installed:
 
-- Uninstalled optional blocks print `not installed (composer require <package>)` without failing the command. The `sandbox` block prints `not installed (codemode/runner-sandbox is not released yet)`.
+- Uninstalled optional blocks print `not installed (composer require <package>)` without failing the command.
 - Installed blocks that nobody set up print `not set up (php artisan codemode:install <driver>)`. The command does not run them and makes no connection, so the default `workerd` URL (port `8787`) is never probed in an app that only uses Cloudflare. Set up means: `workerd`, a token or a non-default URL (in the block, `.env`, or the process environment); `cloudflare`, a URL or a token; `process`, a `binary` or the engine that `codemode-engine-install` writes. The default runner always runs.
 - Passing `--all` tests every block, also blocks that are not set up, and treats missing driver packages as failures.
 - For installed `workerd` blocks, prints `bwrap setting: on`, `off`, `not set`, or `not read` reflecting what `codemode:start` will read from config.
 - When a block fails, prints the `RunnerFault` reason, the underlying cause, and a setup step that fits the fault:
   - `process`: `setup: php artisan codemode:install process`, or for a relative `CODEMODE_PROCESS_BINARY`, set it to an absolute path or remove it.
+  - `sandbox`: `setup: php artisan codemode:install sandbox`.
   - `workerd`: the setup script, and `start: php artisan codemode:start` when the sidecar is unreachable.
   - `cloudflare`: a deploy command with `--name` and `--env-file` only for a loader version mismatch (`--keep-token`), the daily cap (`--keep-token --daily-cap N`), a missing token secret, or a refused token. For `max_memory_bytes` above 128 MB it names `CODEMODE_MAX_MEMORY_BYTES`; for a refusal of the platform, try again later. See [Cloudflare runner](/runners/cloudflare/).
 - When `codemode.enabled` is off (`false`, `0`, `"0"`, or `"false"`, so `CODEMODE_ENABLED=0` works), lists drivers, notes that code mode is disabled, builds no runners, and exits `0`.

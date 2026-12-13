@@ -55,7 +55,7 @@ Select a runner with one environment variable, `CODEMODE_RUNNER`, just like choo
 | `process` | Rust engine `codemode-engine` in a new child process per run, with no permissions | `codemode/runner-process` plus `php artisan codemode:install process` (Linux x86_64; run it again in each deploy) |
 | `workerd` | V8 isolate inside a local `workerd` sidecar process | `codemode/runner-workerd` plus a supervised sidecar process |
 | `cloudflare` | Fresh V8 isolate per run on Cloudflare Dynamic Workers | `codemode/runner-cloudflare` plus one Worker, which `php artisan codemode:install cloudflare` deploys |
-| `sandbox` (planned) | Engine in a new Docker or Podman container per run | Not released yet. The driver is in the repository. |
+| `sandbox` | Rust engine `codemode-engine` in a new Docker or Podman container per run, with no network | `codemode/runner-sandbox` plus `php artisan codemode:install sandbox`, which builds the image on your host (Linux x86_64, Docker or Podman) |
 
 Compare their isolation, latency, and limits in [Runners](/runners/).
 
@@ -72,6 +72,7 @@ Install `codemode/laravel-mcp` or `codemode/laravel-ai`. Composer pulls in `code
 | `codemode/runner-process` | Process runner: the `codemode-engine` binary in a child process with no permissions, and its install script. |
 | `codemode/runner-workerd` | Local `workerd` V8 isolate runner and sidecar manager. |
 | `codemode/runner-cloudflare` | Cloudflare Dynamic Worker runner. |
+| `codemode/runner-sandbox` | Sandbox runner: the `codemode-engine` binary in a new Docker or Podman container per run, and its image script. |
 | `codemode/codemode` | Framework-agnostic contract, value objects, Node.js reference runner, and conformance suite. |
 
 ## Get started

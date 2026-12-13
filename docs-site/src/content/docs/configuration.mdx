@@ -51,10 +51,6 @@ Exceeding any cap below returns a program error (`"type": "limit"`) to the model
 
 Each block under `runners` defines `driver`, an optional `start_timeout_ms` (positive integer), and driver-specific keys. Referencing a runner name with no block defaults to `['driver' => $name]`.
 
-<Aside type="note">
-  The published `config/codemode.php` also includes a `sandbox` block (`CODEMODE_SANDBOX_PROVIDER`, `CODEMODE_SANDBOX_IMAGE`). Its package, `codemode/runner-sandbox`, is not released. Leave the block intact; `codemode:runners` shows it as not released and, without `--all`, does not count it as a fault.
-</Aside>
-
 ### `interpreter`
 
 ```php
@@ -136,6 +132,27 @@ Unknown keys in the block fail with `misconfigured`. See [Process runner](/runne
 | `keep_connection` | none | `false` | Disabled by default because idle WebSocket billing characteristics are unverified (`true` cuts median latency from ~170 ms to ~90 ms). |
 | `start_timeout_ms` | none | `5000` | Startup deadline (`1` to `600000` ms) per attempt. |
 
+### `sandbox`
+
+```php
+'sandbox' => [
+    'driver' => 'sandbox',
+    'provider' => env('CODEMODE_SANDBOX_PROVIDER', 'docker'), // docker | podman
+    'image' => env('CODEMODE_SANDBOX_IMAGE', 'codemode-sandbox:0.1'),
+    'start_timeout_ms' => 5000,
+],
+```
+
+| Key | Environment variable | Default | Description |
+| --- | --- | --- | --- |
+| `driver` | none | `'sandbox'` | Must be `'sandbox'`. |
+| `provider` | `CODEMODE_SANDBOX_PROVIDER` | `'docker'` | `'docker'` or `'podman'`: the program that starts the containers. |
+| `image` | `CODEMODE_SANDBOX_IMAGE` | `'codemode-sandbox:0.1'` | The image that `codemode:install sandbox` builds. It must carry the protocol and engine labels of the build. |
+| `bridge` | none | `'stdin'` | Not in the published block. `'stdin'`, `'mailbox'`, or `'replay'`. |
+| `start_timeout_ms` | none | `5000` (published config) | Startup deadline per attempt: image check, container start, and engine start. Without the key, the runner uses `10000`. |
+
+See [Sandbox runner](/runners/sandbox/).
+
 ## Environment variable summary
 
 | Variable | Config path |
@@ -155,5 +172,7 @@ Unknown keys in the block fail with `misconfigured`. See [Process runner](/runne
 | `CODEMODE_CLOUDFLARE_URL` | `codemode.runners.cloudflare.url` |
 | `CODEMODE_CLOUDFLARE_TOKEN` | `codemode.runners.cloudflare.token` |
 | `CODEMODE_CLOUDFLARE_WORKER` | `codemode.runners.cloudflare.worker` |
+| `CODEMODE_SANDBOX_PROVIDER` | `codemode.runners.sandbox.provider` |
+| `CODEMODE_SANDBOX_IMAGE` | `codemode.runners.sandbox.image` |
 
 If your application uses `php artisan config:cache`, re-run `config:cache` and restart queue workers or `codemode:start` whenever you change `.env`.

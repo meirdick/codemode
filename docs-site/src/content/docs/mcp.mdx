@@ -53,7 +53,7 @@ use Laravel\Mcp\Facades\Mcp;
 Mcp::web('/mcp/shop', ShopServer::class);
 ```
 
-Your existing `laravel/mcp` tool classes need no changes. By default, programs run in the pure-PHP interpreter runner; see [Runners](/runners/) to switch to `process`, `workerd`, or `cloudflare`.
+Your existing `laravel/mcp` tool classes need no changes. By default, programs run in the pure-PHP interpreter runner; see [Runners](/runners/) to switch to `process`, `workerd`, `cloudflare`, or `sandbox`.
 
 <Aside type="caution">
   Never add `ExecuteCode::class` directly to `$tools`. Always declare tools under `CodeMode::class => [...]` with `HasCodeMode`; an unconfigured `ExecuteCode` instance has no catalog and throws a `LogicException`.

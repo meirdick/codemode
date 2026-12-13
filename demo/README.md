@@ -137,13 +137,14 @@ Each run loads one Dynamic Worker. The Worker has a daily cap (`--daily-cap`); p
 
 ### sandbox
 
-The engine in a new Docker or Podman container for each run. `codemode/runner-sandbox` is not released yet (not on Packagist); this app takes it from `../packages/runner-sandbox`. In an app without the package, `codemode:install sandbox` says so and names the released runners.
+The engine in a new Docker or Podman container for each run. This app takes `codemode/runner-sandbox` from `../packages/runner-sandbox` (a path repository). In another app, `composer require codemode/runner-sandbox` installs it from Packagist.
 
 ```bash
 composer require codemode/runner-sandbox
-php artisan codemode:install process -- --from=<path>   # the engine; the image needs it
-php artisan codemode:install sandbox                    # runs vendor/bin/codemode-sandbox-image --build --provider=<provider> when the runner does not work; writes CODEMODE_RUNNER=sandbox
+php artisan codemode:install sandbox      # when the runner does not work: checks for docker or podman, runs vendor/bin/codemode-engine-install, then vendor/bin/codemode-sandbox-image --build --provider=<provider of the config>; writes CODEMODE_RUNNER=sandbox
 ```
+
+For podman, set `CODEMODE_SANDBOX_PROVIDER=podman` in `.env` first. The runner uses only the provider of the config.
 
 The long form, by hand: `vendor/bin/codemode-engine-install`, `vendor/bin/codemode-sandbox-image --build`, then `CODEMODE_RUNNER=sandbox` in `.env`.
 

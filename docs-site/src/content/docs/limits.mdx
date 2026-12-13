@@ -50,6 +50,7 @@ For each fault, `codemode:runners` prints a `cause:` line and, where a step fixe
 - **`workerd`:** each `workerd` block shows a `bwrap setting:` line (on, off, not set, or not read). An `unreachable` fault also prints `start: php artisan codemode:start`.
 - **`cloudflare`:** a deploy command (with `--name` and `--env-file`) comes only for a loader of another version, the daily cap, a Worker with no `RUNNER_TOKEN` secret, and a refused token. For `max_memory_bytes` above the cap, the line names `CODEMODE_MAX_MEMORY_BYTES`. For a refusal of the platform, it says to try again later.
 - **`process`:** `php artisan codemode:install process`, or for a relative path, set `CODEMODE_PROCESS_BINARY` to the absolute path of the engine.
+- **`sandbox`:** `php artisan codemode:install sandbox`. It installs the engine, builds the image again, and checks one run.
 
 `codemode:runners` exits `1` when the config is not valid or a counted runner has a fault, and `0` otherwise (also when code mode is off).
 

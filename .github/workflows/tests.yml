@@ -10,7 +10,8 @@
 #            programs on the process runner take these files. No Composer code runs in this job.
 #
 # A test that needs something that a GitHub-hosted runner does not have skips by its own rule:
-# the sandbox image (runner-sandbox), a deployed Cloudflare Worker (group "hosted" of
+# the sandbox image in the PHP 8.2 to 8.4 runs of runner-sandbox (the PHP 8.5 run builds the
+# image and runs the docker variants), a deployed Cloudflare Worker (group "hosted" of
 # runner-cloudflare), bwrap when the runner blocks user namespaces (runner-workerd).
 # upstream.yml runs the laravel-mcp and laravel-ai suites against laravel/mcp main and laravel/ai
 # 1.x each night.
@@ -475,16 +476,21 @@ jobs:
         run: prlimit --core=1:1 vendor/bin/pest </dev/null
 
   runner-sandbox:
-    name: runner-sandbox (PHP ${{ matrix.php }})
+    name: runner-sandbox (PHP ${{ matrix.php }}${{ matrix.image && ', docker image' || '' }})
     needs: engine
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # The image run: the suite on the 3 docker variants. A local run takes about 13 minutes for
+    # 6 variants (docker and podman), so give it room. The runs with no image take 2 minutes.
+    timeout-minutes: ${{ matrix.image && 60 || 20 }}
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
         php: ['8.2', '8.3', '8.4', '8.5']
+        include:
+          - php: '8.5'
+            image: true
     defaults:
       run:
         shell: bash --noprofile --norc -euo pipefail {0}
@@ -501,10 +507,16 @@ jobs:
           name: engine-x86_64
           path: ${{ runner.temp }}/dist
 
-      # The replay tests run the static musl engine without a container.
-      - name: Put the engines into codemode/runner-process
+      # The engines are the ones that the job "engine" of this workflow built from this commit.
+      # A build on another machine has other hashes than the release build that
+      # src/EngineChecksums.php pins. As in the job runner-process, build.sh --pin writes the
+      # hashes of these files into EngineChecksums.php, in this job only. The image script and
+      # the image check of the runner then take this engine. The replay tests run the static
+      # musl engine without a container.
+      - name: Put the engines into codemode/runner-process, with their hashes pinned in the job only
         working-directory: packages/runner-process
         run: |
+          engine-rust/build.sh --pin "$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-gnu" "$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-musl"
           install -m 755 "$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-gnu" bin/codemode-engine
           install -m 755 "$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-musl" bin/codemode-engine-musl
 
@@ -519,7 +531,25 @@ jobs:
       - name: Install the dependencies
         run: composer update --no-interaction --no-progress --prefer-dist
 
-      # No image is published, and the suite never builds or pulls one: each test that needs
-      # the image codemode-sandbox:0.1 skips.
+      # Only the image run builds the image: codemode-sandbox:0.1 from image/Dockerfile and the
+      # musl engine above. docker pulls the base image busybox by the digest in the Dockerfile.
+      - name: Build the image
+        if: matrix.image
+        run: |
+          prlimit --core=1:1 php bin/codemode-sandbox-image --build --provider=docker </dev/null
+          docker image inspect --format '{{json .Config.Labels}}' codemode-sandbox:0.1
+
+      # The image run: each test that needs the image must run (SANDBOX_REQUIRE_IMAGE=1), on the
+      # docker variants only (SANDBOX_VARIANTS), so the job needs no podman image.
+      - name: Suite, with the image
+        if: matrix.image
+        env:
+          SANDBOX_REQUIRE_IMAGE: '1'
+          SANDBOX_VARIANTS: docker stdin,docker mailbox,docker replay
+        run: prlimit --core=1:1 vendor/bin/pest </dev/null
+
+      # No image is published, and these runs do not build one: each test that needs the image
+      # codemode-sandbox:0.1 skips.
       - name: Suite
+        if: ${{ ! matrix.image }}
         run: prlimit --core=1:1 vendor/bin/pest </dev/null

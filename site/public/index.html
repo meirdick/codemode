@@ -749,7 +749,7 @@ class ShopAgent implements Agent, HasTools
         <tr><td><code>process</code></td><td>Rust engine <code>codemode-engine</code> in a new child process per run, with no permissions (seccomp filter, resource limits). Linux x86_64.</td><td><code>composer require codemode/runner-process</code>, <code>php artisan codemode:install process</code> (again in each deploy).</td></tr>
         <tr><td><code>workerd</code></td><td>Fresh V8 isolate per run in a local <code>workerd</code> sidecar (sandboxed with <code>bwrap</code> on Linux when supported).</td><td><code>composer require codemode/runner-workerd</code>, <code>codemode:install workerd</code>, supervised <code>codemode:start</code>.</td></tr>
         <tr><td><code>cloudflare</code></td><td>Fresh V8 isolate per run on Cloudflare Dynamic Workers with per-isolate CPU limits.</td><td><code>composer require codemode/runner-cloudflare</code> plus <code>php artisan codemode:install cloudflare</code>, which deploys one Worker after a yes (Workers Paid plan).</td></tr>
-        <tr><td><code>sandbox</code> (planned)</td><td>Engine in a new Docker or Podman container per run.</td><td>Not released yet. The driver is in the repository.</td></tr>
+        <tr><td><code>sandbox</code></td><td>Rust engine <code>codemode-engine</code> in a new Docker or Podman container per run, with no network, a read-only root, and no capabilities. Linux x86_64.</td><td><code>composer require codemode/runner-sandbox</code>, <code>php artisan codemode:install sandbox</code>, which installs the engine and builds the image on your host.</td></tr>
       </tbody>
     </table>
     <p class="muted">Compare throughput, memory limits, and Supervisor/systemd templates in <a href="/docs/runners/">Runners</a>.</p>
@@ -770,6 +770,7 @@ class ShopAgent implements Agent, HasTools
         <tr><td><code>codemode/runner-process</code></td><td>Process runner: the <code>codemode-engine</code> binary in a child process with no permissions.</td><td>Unpublished</td></tr>
         <tr><td><code>codemode/runner-workerd</code></td><td>Local <code>workerd</code> V8 isolate runner and sidecar manager.</td><td>Unpublished</td></tr>
         <tr><td><code>codemode/runner-cloudflare</code></td><td>Cloudflare Dynamic Worker runner.</td><td>Unpublished</td></tr>
+        <tr><td><code>codemode/runner-sandbox</code></td><td>Sandbox runner: the <code>codemode-engine</code> binary in a new Docker or Podman container per run.</td><td>Unpublished</td></tr>
       </tbody>
     </table>
   </section>
@@ -780,7 +781,7 @@ class ShopAgent implements Agent, HasTools
       <li><strong>Explicit opt-in scope:</strong> programs can reach only the tools you list under <code>CodeMode::class</code> or <code>CodeMode(tools: [...])</code>.</li>
       <li><strong>Zero ambient I/O:</strong> no filesystem, network, timers, environment variables, <code>eval</code>, or PHP host objects exist in the runtime.</li>
       <li><strong>Host bridge enforcement:</strong> every call validates tool scope, JSON Schema argument types, <code>shouldRegister()</code> visibility, and approval rules inside PHP before invoking your tool.</li>
-      <li><strong>Layered runner isolation:</strong> <code>interpreter</code> enforces step, time, output, and memory budgets in PHP; <code>process</code> runs each program in a new engine process behind a seccomp filter and resource limits; <code>workerd</code> isolates V8 runs in a separate sidecar with automatic <code>bwrap</code> Linux namespace sandboxing over a Unix socket when supported; <code>cloudflare</code> runs each script off-host in its own Dynamic Worker isolate.</li>
+      <li><strong>Layered runner isolation:</strong> <code>interpreter</code> enforces step, time, output, and memory budgets in PHP; <code>process</code> runs each program in a new engine process behind a seccomp filter and resource limits; <code>workerd</code> isolates V8 runs in a separate sidecar with automatic <code>bwrap</code> Linux namespace sandboxing over a Unix socket when supported; <code>cloudflare</code> runs each script off-host in its own Dynamic Worker isolate; <code>sandbox</code> runs the engine of <code>process</code> in a new container per run with no network and no capabilities.</li>
     </ul>
     <p><a href="/docs/security/">Read the full security architecture</a> or <a href="/docs/install/">start with installation</a>.</p>
   </section>

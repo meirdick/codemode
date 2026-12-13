@@ -13,6 +13,6 @@ The first public release. All packages implement contract version 1 and require 
 - `codemode/runner-process`: runs the program in a child process with seccomp and rlimits (Linux x86_64). Its engine is the release asset of the tag `engine-v0.1.0`.
 - `codemode/runner-workerd`: runs the program in a V8 isolate of a local workerd sidecar.
 - `codemode/runner-cloudflare`: runs the program in a Cloudflare Dynamic Worker, with a deploy script and a daily cap.
-- `codemode/runner-sandbox` is not released.
+- `codemode/runner-sandbox`: runs the program with the static musl engine of `codemode/runner-process` in a new docker or podman container for each run (Linux x86_64). No image is published: `php artisan codemode:install sandbox` builds it on the host.
 
 Documentation: <https://codemode-laravel.meirdick.com/docs/>

@@ -1,6 +1,6 @@
 ---
 title: Runners
-description: Compare the interpreter, process, workerd, and Cloudflare Dynamic Worker runners and switch drivers with CODEMODE_RUNNER.
+description: Compare the interpreter, process, workerd, Cloudflare Dynamic Worker, and sandbox runners and switch drivers with CODEMODE_RUNNER.
 sidebar:
   order: 5
   group:
@@ -21,15 +21,15 @@ The default is `interpreter`. Runner faults fail closed and never fall back sile
 
 ## Compare released runners
 
-| Feature | `interpreter` (default) | `process` | `workerd` | `cloudflare` |
-| --- | --- | --- | --- | --- |
-| **Execution target** | Pure-PHP interpreter inside your app process | New `codemode-engine` child process per run (QuickJS-ng in Rust) | V8 isolate in a local `workerd` sidecar | Fresh V8 isolate per run on Cloudflare Dynamic Workers |
-| **Setup required** | None (installed with Composer) | `codemode/runner-process`, `codemode:install process` in each deploy | `codemode/runner-workerd`, `codemode:install workerd`, supervised `codemode:start` | `codemode/runner-cloudflare` plus one Worker deploy |
-| **Isolation boundary** | Language capability isolation only (no I/O built-ins; shares PHP worker memory) | Separate process with a seccomp filter, resource limits, and no core dump; same OS user and kernel, no namespaces | V8 isolate with no network; `bwrap` Linux namespace sandbox enabled automatically when supported | Remote Cloudflare V8 isolate off your host machine |
-| **CPU enforcement** | Cooperative time and `max_steps` checks inside the walker | Engine interrupt at the deadline, CPU rlimit, and host kill; each run has its own process, so runs never block others | No per-isolate CPU preemption; an infinite loop blocks the sidecar until watchdog restart | Per-isolate CPU limit enforced by Cloudflare; noisy runs never block others |
-| **Memory cap** | `limits.max_memory_bytes` (estimated against remaining PHP `memory_limit`) | `limits.max_memory_bytes` (counting allocator in the engine) | Fixed V8 heap per isolate (`--heap-mb`, default 128 MB) plus process `--max-rss-mb`; the `execute_code` description gives 128 MB | Fixed 128 MB platform limit per isolate; the `execute_code` description gives 128 MB |
-| **Tool-call latency** | In-process (zero IPC overhead) | stdin/stdout pipes to the child (~3.8 ms median for a whole run with 10 calls, process start included) | Local Unix socket or loopback WebSocket (~6 ms for 10 calls) | Outbound WebSocket to Cloudflare (~76 to 138 ms for 10 calls) |
-| **Infrastructure cost** | App CPU/RAM only | Your own Linux x86_64 host | Your own Linux host | Cloudflare Workers Paid plan ($0.002 per Dynamic Worker load after free tier) |
+| Feature | `interpreter` (default) | `process` | `workerd` | `cloudflare` | `sandbox` |
+| --- | --- | --- | --- | --- | --- |
+| **Execution target** | Pure-PHP interpreter inside your app process | New `codemode-engine` child process per run (QuickJS-ng in Rust) | V8 isolate in a local `workerd` sidecar | Fresh V8 isolate per run on Cloudflare Dynamic Workers | `codemode-engine` in a new Docker or Podman container per run |
+| **Setup required** | None (installed with Composer) | `codemode/runner-process`, `codemode:install process` in each deploy | `codemode/runner-workerd`, `codemode:install workerd`, supervised `codemode:start` | `codemode/runner-cloudflare` plus one Worker deploy | `codemode/runner-sandbox`, `codemode:install sandbox` (installs the engine and builds the image) |
+| **Isolation boundary** | Language capability isolation only (no I/O built-ins; shares PHP worker memory) | Separate process with a seccomp filter, resource limits, and no core dump; same OS user and kernel, no namespaces | V8 isolate with no network; `bwrap` Linux namespace sandbox enabled automatically when supported | Remote Cloudflare V8 isolate off your host machine | The engine's seccomp filter and limits, inside a container with no network, a read-only root, no capabilities, and a non-root user; shares the host kernel |
+| **CPU enforcement** | Cooperative time and `max_steps` checks inside the walker | Engine interrupt at the deadline, CPU rlimit, and host kill; each run has its own process, so runs never block others | No per-isolate CPU preemption; an infinite loop blocks the sidecar until watchdog restart | Per-isolate CPU limit enforced by Cloudflare; noisy runs never block others | As `process`, plus a 1-CPU container limit; each run has its own container |
+| **Memory cap** | `limits.max_memory_bytes` (estimated against remaining PHP `memory_limit`) | `limits.max_memory_bytes` (counting allocator in the engine) | Fixed V8 heap per isolate (`--heap-mb`, default 128 MB) plus process `--max-rss-mb`; the `execute_code` description gives 128 MB | Fixed 128 MB platform limit per isolate; the `execute_code` description gives 128 MB | `limits.max_memory_bytes` (counting allocator in the engine), inside a container limit of that value + 64 MiB |
+| **Tool-call latency** | In-process (zero IPC overhead) | stdin/stdout pipes to the child (~3.8 ms median for a whole run with 10 calls, process start included) | Local Unix socket or loopback WebSocket (~6 ms for 10 calls) | Outbound WebSocket to Cloudflare (~76 to 138 ms for 10 calls) | stdin/stdout of `docker run -i` (~154 to 230 ms median for a whole run with 10 calls, container start included) |
+| **Infrastructure cost** | App CPU/RAM only | Your own Linux x86_64 host | Your own Linux host | Cloudflare Workers Paid plan ($0.002 per Dynamic Worker load after free tier) | Your own Linux x86_64 host with Docker or Podman |
 
 Read the dedicated guide for each runner:
 
@@ -37,10 +37,7 @@ Read the dedicated guide for each runner:
 - [Process runner](/runners/process/)
 - [workerd runner](/runners/workerd/)
 - [Cloudflare runner](/runners/cloudflare/)
-
-<Aside type="note">
-  One more driver in the repository, `sandbox` (the engine in a new Docker or Podman container per run), is not released. `codemode:install sandbox` says so and exits `1`, and `codemode:runners` shows its block as `not installed (codemode/runner-sandbox is not released yet)`.
-</Aside>
+- [Sandbox runner](/runners/sandbox/)
 
 ## Verify installed runners
 

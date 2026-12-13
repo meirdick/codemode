@@ -223,7 +223,7 @@ Each runner package has a README with its config block and its setup.
 | `process` | `codemode/runner-process` | `php artisan codemode:install process` (runs `vendor/bin/codemode-engine-install`) | a child process with no permissions |
 | `workerd` | `codemode/runner-workerd` | `php artisan codemode:install workerd`, then `php artisan codemode:start` (runs `vendor/bin/codemode-workerd`) | a V8 isolate in a local workerd sidecar |
 | `cloudflare` | `codemode/runner-cloudflare` | `php artisan codemode:install cloudflare` (at a terminal it offers the deploy with `vendor/bin/codemode-cloudflare-deploy` and deploys only after a yes; then it checks the Worker) | a Cloudflare Dynamic Worker |
-| `sandbox` | `codemode/runner-sandbox` (not released yet) | `php artisan codemode:install sandbox` (runs `vendor/bin/codemode-sandbox-image`) | a new Docker or Podman container |
+| `sandbox` | `codemode/runner-sandbox` | `php artisan codemode:install sandbox` (runs `vendor/bin/codemode-engine-install`, then `vendor/bin/codemode-sandbox-image --build`) | a new Docker or Podman container |
 
 ```bash
 composer require codemode/runner-workerd

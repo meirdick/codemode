@@ -41,9 +41,8 @@ Each folder in `packages/` is one Composer package. Each released package also h
 | [`codemode/runner-process`](packages/runner-process) | Runs the program in a child process with no permissions (Linux). |
 | [`codemode/runner-workerd`](packages/runner-workerd) | Runs the program in a V8 isolate of a local `workerd` process. |
 | [`codemode/runner-cloudflare`](packages/runner-cloudflare) | Runs the program in a Cloudflare Dynamic Worker. |
+| [`codemode/runner-sandbox`](packages/runner-sandbox) | Runs the program in a new Docker or Podman container for each run (Linux). |
 | [`codemode/codemode`](packages/codemode) | The contract: interfaces, value classes, the specification and the conformance suite. No Laravel code. |
-
-`packages/runner-sandbox` (the sandbox runner: a new Docker or Podman container for each run) is not released.
 
 ## Other folders
 

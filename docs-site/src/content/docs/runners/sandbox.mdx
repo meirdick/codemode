@@ -1,0 +1,177 @@
+---
+title: Sandbox runner
+description: Run each program with the codemode-engine binary in a new Docker or Podman container per run, with no network, a read-only root, and no capabilities, on Linux x86_64.
+sidebar:
+  label: Sandbox
+  order: 5
+---
+
+The `sandbox` runner (`codemode/runner-sandbox`) executes every program in a new container that Docker or Podman starts for that run. Inside the container runs the same Rust engine as the [process runner](/runners/process/): the static musl build of `codemode-engine`, with its own seccomp filter and resource limits. The container adds a second layer around it: no network, a read-only root filesystem, no Linux capabilities, a non-root user, and pids, memory, and CPU limits. Tool calls travel to your app over the engine protocol and execute inside your Laravel process.
+
+<Aside type="caution" title="A container boundary, not a VM">
+  The container shares the host kernel. A kernel or container runtime bug is a way out, and the runner cannot stop it. Use a VM or the [Cloudflare runner](/runners/cloudflare/) for hostile code that a kernel bug must not reach.
+</Aside>
+
+## When to choose the sandbox runner
+
+- **Two layers instead of one:** the engine applies the same seccomp filter and limits as the process runner, and the container adds namespaces, no network, a read-only root, and no capabilities around it.
+- **A new container for each run:** nothing from one run stays for the next. The container is removed when the run ends.
+- **Data stays on your host:** tool results never leave your server (see [Data and privacy](/privacy/)).
+- **Memory cap from your config:** the engine enforces `limits.max_memory_bytes`, as in the process runner.
+
+Skip this runner when each run must be fast: the container start costs about 150 to 350 ms per run (see [Measured numbers](#measured-numbers)), against about 3 ms for the process runner. Skip it on macOS, Windows, Linux aarch64, or a host without Docker or Podman.
+
+## Requirements
+
+- Linux x86_64. The engine has only an x86_64 build.
+- PHP 8.2+.
+- `docker` or `podman` in `PATH` for the PHP user. Tested with Docker 29.10 (rootful, runc) and Podman 6.2 (rootless).
+- The engine of `codemode/runner-process`, which Composer installs as a dependency. `codemode:install sandbox` installs the engine binary for you.
+- A `setpriv` that has `--pdeathsig`, recommended. Each `docker` or `podman` command runs under `setpriv --pdeathsig KILL`, so it dies with PHP. Without it (none installed, or the BusyBox `setpriv` on Alpine), the commands run without this guard: a client that waits on a daemon that does not answer can outlive a PHP worker that dies.
+
+## Quick start
+
+```bash
+composer require codemode/runner-sandbox
+php artisan codemode:install sandbox
+php artisan codemode:runners
+```
+
+No image is published. `codemode:install sandbox` builds the image `codemode-sandbox:0.1` on your host. When `return 1` already runs on the sandbox runner, it only writes `CODEMODE_RUNNER=sandbox`. Otherwise it:
+
+1. Checks that the provider of the config (`docker` by default, `CODEMODE_SANDBOX_PROVIDER`) is in `PATH`. If it is not, it exits `1` before any script runs and writes nothing. When only the other provider is in `PATH`, it tells you to set `CODEMODE_SANDBOX_PROVIDER` to it.
+2. Runs `vendor/bin/codemode-engine-install` of `codemode/runner-process`, the same step as `php artisan codemode:install process`. It installs the static musl engine, and downloads nothing when the engine of this version is already in place. It does not write `CODEMODE_RUNNER=process`.
+3. Runs `vendor/bin/codemode-sandbox-image --build --provider=<provider>` with the provider of the config, which builds the image from the installed engine.
+4. Runs `return 1` on the sandbox runner, and writes `CODEMODE_RUNNER=sandbox` only when that works.
+
+When a step fails, the command prints the cause, leaves `CODEMODE_RUNNER` unchanged, and exits `1`. It never asks a question on this path, so it behaves the same with `--no-interaction`.
+
+## How the image is built
+
+`vendor/bin/codemode-sandbox-image --build` builds `codemode-sandbox:0.1` from the `image/Dockerfile` of the package (a `busybox:1.37-musl` base) and the installed engine:
+
+- **Pinned engine:** it takes only a static musl engine whose SHA-256 is in the pinned list of `codemode/runner-process`.
+- **Labels:** it sets `codemode.protocol=2`, `codemode.version=0.1.0`, and `codemode.engine.sha256`. The runner checks the protocol and the engine labels before the first run and refuses an image that does not match (`misconfigured`). The check compares labels only: it does not verify the engine binary inside the image, so it catches a stale image, not an image that someone with write access to the daemon built to pass it.
+- **Base image:** Docker or Podman pulls the small busybox base image once, when it is not on the host. Every run uses `--pull never`, so a run never pulls an image.
+
+The script takes these arguments, also after `--` of `codemode:install sandbox`:
+
+| Option | Purpose |
+| --- | --- |
+| `--build` | Builds the image. Without it, the script exits `1`: no image is published for this version. |
+| `--provider=docker` or `--provider=podman` | The program that builds the image. Default `docker` when you run the script yourself. `codemode:install sandbox` passes the provider of the config, and stops when you pass another one (see below). |
+| `--engine=<path>` | Builds the image from this engine file instead of the installed engine. `codemode:install sandbox` then skips the engine step. |
+
+To build and run with Podman, set the provider in `.env` first, then run the install without arguments:
+
+```bash title=".env"
+CODEMODE_SANDBOX_PROVIDER=podman
+```
+
+```bash
+php artisan codemode:install sandbox
+```
+
+The runner always uses the provider of the config, so `codemode:install sandbox -- --build --provider=podman` with Docker still configured exits `1` and tells you to set `CODEMODE_SANDBOX_PROVIDER=podman`. Arguments after `--` replace the default `--build`, so pass `--build` too. When they hold no `--provider`, the install adds the provider of the config.
+
+The image tag does not change with an engine patch release. After an update of `codemode/runner-process`, run `php artisan codemode:install sandbox` again: the old image fails the engine label check, so the command installs the new engine and builds the image again. Until then, every run gets `misconfigured`. The image lives on the host that built it, so run the install on each host that runs the app.
+
+## Configuration
+
+```php title="config/codemode.php"
+'sandbox' => [
+    'driver' => 'sandbox',
+    'provider' => env('CODEMODE_SANDBOX_PROVIDER', 'docker'), // docker | podman
+    'image' => env('CODEMODE_SANDBOX_IMAGE', 'codemode-sandbox:0.1'),
+    'start_timeout_ms' => 5000,
+],
+```
+
+| Key | Env | Default | Description |
+| --- | --- | --- | --- |
+| `driver` | none | `'sandbox'` | Must be `'sandbox'`. |
+| `provider` | `CODEMODE_SANDBOX_PROVIDER` | `'docker'` | `'docker'` or `'podman'`. Another value fails closed with `misconfigured`. |
+| `image` | `CODEMODE_SANDBOX_IMAGE` | `'codemode-sandbox:0.1'` | The image to run. It must carry the labels that `codemode-sandbox-image --build` sets. |
+| `start_timeout_ms` | none | `5000` (published config) | The bound of one start attempt: image check, container start, and engine start. Without the key, the runner uses `10000`. Past it: `RunnerUnavailable(unreachable)`, retried once after 20 to 50 ms. |
+| `bridge` | none | `'stdin'` | How tool calls travel: `'stdin'`, `'mailbox'`, or `'replay'`. Not in the published config; add the key to change it. |
+
+Any other key in the block fails closed.
+
+### Bridges
+
+| Bridge | How it works |
+| --- | --- |
+| `stdin` (default) | `docker run -i`: the engine is the main process of the container, and tool calls travel over its stdin and stdout, as in the process runner. The fastest bridge. |
+| `mailbox` | The container runs `sleep`. One `docker exec` runs the engine; each tool result becomes a file in the 16 MiB tmpfs workspace, which the engine reads and removes. |
+| `replay` | The container runs `sleep`. In each round the engine starts again with the run message and all earlier results, runs until it waits for a new result, and ends. The host runs the new calls and starts the next round. |
+
+`mailbox` and `replay` exist for backends whose `exec` has no stdin. With `replay`, CPU work before the tool calls counts once for each round against `limits.timeout_ms`.
+
+## What the container enforces
+
+The runner starts every container with these flags:
+
+- **No network:** `--network none`.
+- **Read-only root:** `--read-only`. The only writable path is a 16 MiB tmpfs at `/workspace`, mounted `nosuid`, `nodev`, and `noexec`.
+- **No privileges:** `--cap-drop ALL` and `--security-opt no-new-privileges`.
+- **Non-root user:** `--user 65534:65534` for the `stdin` bridge. The `mailbox` and `replay` bridges run each program as a user ID of its own.
+- **No shared memory or IPC:** `--ipc none` (no `/dev/shm`), and sysctls that allow no POSIX message queues and no System V shared memory, message queues, or semaphores.
+- **Resource limits:** `--pids-limit 32`, `--cpus 1`, and `--memory` equal to `--memory-swap` (no swap) at `limits.max_memory_bytes` + 64 MiB, at least 128 MiB. The engine's own memory limit acts first.
+- **No core dump:** `--ulimit core=1:1`, and the engine turns core dumps off itself.
+- **No logs:** `--log-driver none`.
+- **Clean process tree:** `--init` reaps orphans, and `--rm` removes the container when it ends.
+- **No image entrypoint:** `--entrypoint ""`, so the container runs only the runner's own command, even when the image sets an `ENTRYPOINT`.
+- **No pull:** `--pull never`.
+- **Label:** `codemode.sandbox=1` on each container, so you can find them with `docker ps --filter label=codemode.sandbox=1`.
+
+A container of the `mailbox` and `replay` bridges ends by itself at a maximum age, even if no PHP process is left. A watchdog on the host removes a container as soon as the PHP process that started it dies.
+
+Inside the container, the engine applies the same layers as on the host: a seccomp filter, resource limits, and no file, network, or process code that JavaScript can reach. See [What the engine sandbox enforces](/runners/process/#what-the-engine-sandbox-enforces).
+
+### What is not covered or not tested
+
+- **Kernel and runtime bugs:** the container shares the host kernel. A bug in the kernel or the container runtime is outside what the runner can stop.
+- **Rootful Docker without `userns-remap`:** user ID 65534 in the container is the host user `nobody`. A host process that runs as `nobody` can reach the processes of the container through `/proc`. This case is not tested.
+- **gVisor:** not tested, and the config has no key for another OCI runtime.
+- **Your tools:** tools run in your PHP process with its permissions. A tool that runs past the deadline is not stopped; the run ends with `limit` when the tool returns.
+
+## Runtime limits and failure behavior
+
+- **Engine limits:** the limits of the process runner apply inside the container: the deadline, `max_memory_bytes`, the 4 MiB message line cap, and the Intl subset. See [Process runner](/runners/process/#runtime-limits-and-failure-behavior).
+- **Workspace:** the `mailbox` and `replay` workspace is 16 MiB. `replay` sends all earlier results again in each round and keeps 1 MiB of the workspace in reserve: when the results need more than about 15 MiB, the run ends with `limit`.
+
+| Cause | Fault | Fix |
+| --- | --- | --- |
+| `docker` or `podman` not in `PATH` | `not_installed` | Install Docker or Podman for the PHP user, or set `CODEMODE_SANDBOX_PROVIDER` to the one you have |
+| The image is missing | `not_installed` | `php artisan codemode:install sandbox` |
+| The image has another `codemode.protocol` label or engine label (an old image) | `misconfigured` | `php artisan codemode:install sandbox` |
+| Invalid `sandbox` block (an unknown key, a provider other than `docker` or `podman`) | `misconfigured` | Correct the block or the `CODEMODE_SANDBOX_PROVIDER` and `CODEMODE_SANDBOX_IMAGE` lines |
+| The daemon does not run, or does not answer within `start_timeout_ms` | `unreachable` | Start the Docker daemon, or check that the PHP user can reach it. On a slow host, raise `start_timeout_ms` |
+| The container is removed or stopped while the program runs, or the engine stops with no tie to a limit | `lost` | None: the run is not retried, because tool calls may have run |
+
+## Troubleshooting
+
+`php artisan codemode:runners` prints the fault, the cause, and `setup: php artisan codemode:install sandbox`. These causes come from the runner and the install:
+
+| Message | What to do |
+| --- | --- |
+| `cannot run docker: it is not found in PATH (...). Install docker or podman.` | The PHP user has no `docker` in `PATH`. Install it, or set `CODEMODE_SANDBOX_PROVIDER=podman`. |
+| `the image codemode-sandbox:0.1 is missing. Run vendor/bin/codemode-sandbox-image --build.` | Run `php artisan codemode:install sandbox`. It also installs the engine first. |
+| `the image codemode-sandbox:0.1 has no codemode.engine.sha256 label, this version needs the static musl engine ...` | The image was built from another engine. Run `php artisan codemode:install sandbox`. |
+| `docker did not answer within 5.0 s (start_timeout_ms)` | The daemon is stopped or slow. Check `docker info` as the PHP user. |
+| `The sandbox runner needs docker or podman, and neither is in PATH.` (install) | Install Docker or Podman, then run the install again. |
+| `vendor/bin/codemode-engine-install failed` (install) | The engine step failed; the lines above it give the cause. On a host with no network, run `php artisan codemode:install process -- --from=<path>` with a copy of the release asset, then run `php artisan codemode:install sandbox` again. |
+| `codemode-sandbox-image: no static musl engine of version 0.1.0 ...` | The image script found no musl engine. Run `php artisan codemode:install sandbox`, which installs the engine first, or pass `-- --build --engine=<path>`. |
+| `The sandbox runner uses docker (the provider of the sandbox block), and the arguments name --provider=podman.` (install) | Set `CODEMODE_SANDBOX_PROVIDER=podman` in `.env`, then run `php artisan codemode:install sandbox` without `--provider`. |
+
+## Measured numbers
+
+Median wall time of `SandboxRunner::run()`, the container start included, over 30 runs (`php bench/bench.php 30` in the package) on one Linux x86_64 machine:
+
+| Bridge | Docker, `return 1` | Docker, 10 tool calls | Podman, `return 1` | Podman, 10 tool calls |
+| --- | --- | --- | --- | --- |
+| `stdin` | 212 ms | 230 ms | 148 ms | 154 ms |
+| `mailbox` | 307 ms | 313 ms | 333 ms | 335 ms |
+| `replay` | 300 ms | 345 ms | 252 ms | 334 ms |
+
+The conformance suite passes on all six variants: Docker and Podman, each with `stdin`, `mailbox`, and `replay`.

@@ -369,7 +369,7 @@ enum RunnerFault: string { case NotInstalled = 'not_installed'; case Misconfigur
 
 15.2 Before v1.0.0 a package name can still change. After v1.0.0 no package is renamed. (D62)
 15.3 Every package requires `php: ^8.2`, except `codemode/laravel-ai` (`^8.3`, as laravel/ai). Code that must run on 8.2 uses no PHP 8.3 function (no `json_validate()`). (D61)
-15.4 The first release of each package is 0.1.0, for contract 1. A package requires `codemode/codemode: ^0.1`. `codemode/runner-sandbox` is not in the first release. (D63)
+15.4 The first release of each package is 0.1.0, for contract 1. A package requires `codemode/codemode: ^0.1`. Each package of rule 15.1 is in the first release, `codemode/runner-sandbox` included. (D63)
 15.5 No package ships a binary in Composer. Each runner package ships its setup as a `vendor/bin` script with no Laravel dependency. A runner fault message names the script. `codemode:runners` shows that message as the cause, and names as the setup step the Laravel command that runs the script when there is one (rule 14.32). (D53, D63)
 
 | Script | Package | Job |
@@ -377,7 +377,7 @@ enum RunnerFault: string { case NotInstalled = 'not_installed'; case Misconfigur
 | `codemode-engine-install` | runner-process | Downloads the engine for the platform from the release assets, checks it against the SHA-256 list in the package source, checks the protocol version. |
 | `codemode-workerd` | runner-workerd | `--install` installs the tested workerd release with npm into the user cache and exits 0; it needs no token. Without `--install`: checks that `workerd --version` is at least the minimum that the package names (the first release that takes compatibility date 2026-12-01) and refuses an older binary. Writes the workerd config and runs the sidecar; URL and token from flags or the process env. Restarts workerd when `/health` gets no answer for `timeoutMs` + 3000 ms. |
 | `codemode-cloudflare-deploy` | runner-cloudflare | Deploys the loader and writes `CODEMODE_CLOUDFLARE_URL`, `CODEMODE_CLOUDFLARE_TOKEN` and `CODEMODE_CLOUDFLARE_WORKER`. |
-| `codemode-sandbox-image` | runner-sandbox | Pulls the image that the release publishes for the package version and tags it `codemode-sandbox:0.1`. With `--build` it builds the image from the installed engine (needs the musl target and zig). The image carries the protocol label of rule 12.4. Without the image the runner gives `not_installed`. |
+| `codemode-sandbox-image` | runner-sandbox | `--build` builds the image `codemode-sandbox:0.1` with docker or podman, from the installed static musl engine of `codemode/runner-process`. It needs both. No image is published, so `--build` is the only mode. The image carries the protocol label of rule 12.4. Without the image the runner gives `not_installed`. |
 
 Local workerd limit: local workerd has no CPU limit per isolate. A busy program blocks every run of a shared sidecar for up to `timeoutMs` + about 3 s, until the restart; runs in flight at the restart get `RunnerUnavailable(lost)` (rule 11.3). The runner README says so.
 

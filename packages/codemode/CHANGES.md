@@ -545,6 +545,42 @@ Runners, no contract change:
 - Cloudflare runner: `CloudflareRunner` takes `worker` (the Worker name), and the factory reads the key `worker`.
 - Sandbox runner: with a shared sandbox user, the replay bridge gives the input file of each round its own name. Before, each round used one name, and an exec that was stopped could remove the input of the next round late (the next round then gave `lost`, exit code 2). In the suite, `ReplayTest` failed in about half of the full runs.
 
+### After the sandbox release decision (2026-12-13)
+
+The owner decided on 2026-12-13 that `codemode/runner-sandbox` is in the first release (0.1.0). No conformance case changes: what a program sees did not change.
+
+SPEC.md, not breaking:
+
+- D63. 15.4: `codemode/runner-sandbox` is in the first release. This replaces the sentence "`codemode/runner-sandbox` is not in the first release" in "After the outside review of 2026-12-13: settings and versions".
+- D63. 15.5: the row of `codemode-sandbox-image` said that the script pulls an image that the release publishes, and that `--build` needs the musl target and zig. Both were wrong. No image is published, and `--build` is the only mode. It needs the installed static musl engine of `codemode/runner-process` and docker or podman.
+
+Laravel package (`codemode/laravel`):
+
+- `DriverRegistry::UNRELEASED`, `DriverRegistry::unreleased()` and `DriverRegistry::released()` are removed. `codemode:install sandbox` without the package gives the `composer require` line, and at a terminal offers to run Composer, as for each other runner. `codemode:runners` shows `not installed (composer require codemode/runner-sandbox)`. This replaces the line on `codemode:install sandbox` without the package in "After the Cloudflare install trial".
+- `codemode:install sandbox`, when the runner does not work: it first checks that docker or podman is in `PATH`. When it is not, the command exits 1, runs no script and writes nothing; it names the other provider when only that one is in `PATH`. Then it runs `vendor/bin/codemode-engine-install` of `codemode/runner-process` with no arguments, then the image script. When the engine script fails, it exits 1 and names `php artisan codemode:install process`. Before, it ran only the image script, which failed in a new app: Composer installs no engine.
+- `codemode:runners` names `php artisan codemode:install sandbox` as the setup step of the sandbox runner (rule 15.5). Before, it named the bare image script, which exits 1 without `--build`.
+- The comment of the sandbox block in the published config gives `composer require codemode/runner-sandbox` and `php artisan codemode:install sandbox`. `composer.json` suggests `codemode/runner-sandbox`.
+- `codemode:install sandbox` uses only the provider of the sandbox block (`CODEMODE_SANDBOX_PROVIDER`). A `--provider=` after `--` with another value stops the command before any script: it exits 1, names `CODEMODE_SANDBOX_PROVIDER` and writes nothing. Before, the command built the image with the provider of the argument and checked the runner with the provider of the block. On a host with only podman this gave a wrong cause. On a host with both, it wrote `CODEMODE_RUNNER=sandbox` for a runner that uses docker. Arguments after `--` with no `--provider=` now get the provider of the block; before, the image script built with docker.
+- `codemode:install sandbox` names `CODEMODE_SANDBOX_IMAGE` after a failed check only when the block names another image than `codemode-sandbox:0.1`.
+
+Runners, no contract change:
+
+- Sandbox runner: before the first run, `Image::check()` reads the label `codemode.engine.sha256` of the image. When the label is missing or is not the pinned SHA-256 of a static musl engine of this version, each run gets `misconfigured` with the rebuild command. An engine patch release keeps the tag `codemode-sandbox:0.1`, so the protocol label alone does not stop an image of the old engine.
+- Sandbox runner: a test that needs the image now also skips when the label `codemode.engine.sha256` is not a pinned engine. This replaces the skip rule (protocol label or `codemode.version`) in "After the outside review of 2026-12-13: settings and versions".
+- Sandbox runner: each container starts with `--entrypoint ""`. The image check reads only the labels, so an image with the correct labels and another `ENTRYPOINT` passed it, and the `ENTRYPOINT` ran before the command of the runner. Now only the command of the runner runs. The check still does not verify the engine file in the image.
+- Sandbox runner: with no engine, `codemode-sandbox-image` names `php artisan codemode:install sandbox`, which installs the engine and builds the image. Before, it named `php artisan codemode:install process`, which writes `CODEMODE_RUNNER=process`.
+
+### After the first runs on GitHub and the real Cloudflare deploy (2026-12-13)
+
+No contract change and no conformance case change.
+
+- `codemode/interpreter`: a match no longer stops on a JIT warning of PCRE. PCRE cannot compile a pattern with some thousand groups with its JIT: PHP gives a warning and matches without JIT. The handler of a run threw on the warning, so the run ended with `unsupported`. PCRE 10.47 gives the warning for each such pattern. The result is now the result of the match, or the `limit` of the frame memory cap.
+- `codemode/interpreter`, tests only: the child PHP process of the attack tests loads `mbstring`, `ctype` and `intl` when they are shared modules. It starts with no ini file, so on such a PHP build it had no `mbstring`.
+- `codemode/laravel`: `codemode:install cloudflare` checks the Worker again for up to 30 seconds after its own deploy, also when the Worker says that it has no token or refuses the token. A new token secret takes some seconds to work. Before, the first check could fail with "no `RUNNER_TOKEN`", the command named a second deploy and did not write `CODEMODE_RUNNER`. When the token still does not work after 30 seconds, the command says to run it again and names no deploy. With no deploy in the same run, the text for a refused or missing token first says to run the command again if the deploy was in the last minute.
+- `codemode/laravel`: `codemode:install cloudflare` warns when the count of the day is at the daily cap, and gives the command that raises the cap.
+- `codemode/runner-cloudflare`: the deploy script removes color codes from the wrangler output that it shows after a fault, drops the line with the path of the wrangler credentials, and writes `~` for the home folder. The path of the home folder holds the user name of the machine.
+- `codemode/laravel-mcp`: `composer.json` suggests `codemode/runner-sandbox`.
+
 ## Version 0
 
 
