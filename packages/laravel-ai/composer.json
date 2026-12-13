@@ -1,0 +1,92 @@
+{
+    "name": "codemode/laravel-ai",
+    "description": "Code mode for Laravel AI agents: one execute_code tool over a list of tools.",
+    "keywords": [
+        "laravel",
+        "ai",
+        "agents",
+        "code-mode",
+        "mcp",
+        "tools"
+    ],
+    "type": "library",
+    "license": "MIT",
+    "homepage": "https://codemode-laravel.meirdick.com",
+    "support": {
+        "issues": "https://github.com/meirdick/codemode/issues",
+        "source": "https://github.com/meirdick/codemode",
+        "docs": "https://codemode-laravel.meirdick.com/docs/"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../codemode",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "codemode/codemode": "0.1.1"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "../interpreter",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "codemode/interpreter": "0.1.0"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "../laravel",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "codemode/laravel": "0.1.0"
+                }
+            }
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "codemode/codemode": "^0.1.1",
+        "codemode/laravel": "^0.1",
+        "laravel/ai": "^1.6"
+    },
+    "require-dev": {
+        "laravel/mcp": "^1.4",
+        "laravel/pint": "^1.26",
+        "orchestra/testbench": "^10.8|^11.0",
+        "pestphp/pest": "^3.8.5|^4.3.2"
+    },
+    "suggest": {
+        "laravel/mcp": "Needed to put laravel/mcp server tools or MCP client tools in CodeMode(tools: [...])."
+    },
+    "autoload": {
+        "psr-4": {
+            "CodeMode\\Ai\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "CodeMode\\Ai\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "CodeMode\\Ai\\CodeModeServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        },
+        "sort-packages": true
+    }
+}

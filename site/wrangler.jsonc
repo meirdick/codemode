@@ -1,0 +1,14 @@
+{
+  "$schema": "../docs-site/node_modules/wrangler/config-schema.json",
+  // Static site of the code mode packages: landing page at /, user docs at /docs/
+  // (staged by scripts/stage.mjs). No Worker script: assets only.
+  "name": "codemode-site",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  // The public address of the site. The zone is on the same Cloudflare account.
+  "routes": [{ "pattern": "codemode-laravel.meirdick.com", "custom_domain": true }],
+  "assets": {
+    "directory": "./.deploy",
+    "not_found_handling": "404-page"
+  }
+}

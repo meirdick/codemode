@@ -1,0 +1,65 @@
+---
+title: Data and privacy
+description: Understand which tool outputs stay inside your Laravel server, what reaches the model provider, and where each runner processes data.
+sidebar:
+  order: 9
+---
+
+With direct tool calling (or `execute_tools` batches), every tool response is returned to the MCP client or agent loop and sent to the *model provider* (the service hosting the LLM) as prompt context.
+
+With code mode, intermediate tool outputs enter the JavaScript program instead. Only the program's final return value, `console` logs, uncaught error messages, and hints go back to the model provider.
+
+## Measured payload reduction
+
+In the demo task *"Who were our five biggest customers in November 2026?"*, the program reads one page of `list_orders` and fetches five `get_customer` records:
+
+| Metric | Direct tool calls | Code mode (`execute_code`) |
+| --- | --- | --- |
+| Raw tool payloads sent to model provider | 6 responses (`9,807` bytes) | `0` bytes |
+| Final envelope sent to model provider | n/a | `493` bytes (`448`-byte JSON result) |
+
+Cancelled orders, the other order and customer fields, and the remaining customers never enter the model's context.
+
+## What reaches the model provider
+
+Every run sends the JSON response envelope (see [Programs](/programs/#the-answer)) to the model, alongside the `execute_code` tool description (tool names, descriptions, and TypeScript signatures; direct tool calling sends tool names, descriptions, and schemas too):
+
+- `result`: the JSON value returned by `return <answer>`.
+- `logs`: strings passed to `console.log`, `info`, `debug`, `warn`, and `error`.
+- `toolCalls`: integer count of bridge calls.
+- `error`: error `type`, `message`, and `line` when a run fails.
+- `note`: a reminder when the program returned no value, and repair hints when `codemode.hints` is enabled.
+
+### Indirect data paths to watch
+
+Two fields can include metadata from tool responses that the program did not explicitly return:
+
+- **Uncaught tool errors:** if a tool fails and the program does not catch the rejection, `error.message` forwards the tool's error string (identical to direct tool execution). Avoid embedding sensitive record fields in user-facing tool exception messages.
+- **Shape hints:** when `hints` is `true` (default), `TypeError` and unexpected-`null` hints report object key names, value types, and array lengths from recent tool outputs (never field values). If a tool uses sensitive values such as email addresses as dynamic JSON object keys, those keys can appear in a hint. Set `'hints' => false` in `config/codemode.php` if dynamic keys contain sensitive data.
+
+Internal host exceptions outside tools never leak to the model: they report to Laravel logs and return fixed generic text (`The server failed while it ran tools.<name>.`).
+
+## Where each runner processes tool outputs
+
+| Runner | Where intermediate tool results exist |
+| --- | --- |
+| `interpreter` | Exclusively in your Laravel PHP process memory on your server. |
+| `process` | Sent over the stdin and stdout pipes of a local child process (the engine) on your server. They do not leave the server. |
+| `workerd` | Sent over a local Unix socket or loopback interface to the `workerd` process on your host machine. |
+| `cloudflare` | Sent over HTTPS/WebSocket to the Dynamic Worker on your own Cloudflare account (and held in the memory of a Cloudflare Durable Object between the rounds of a `replay` run, never written to its storage), never to the model provider. |
+
+Choose `interpreter`, `process`, or local `workerd` whenever regulatory or tenant rules require intermediate tool results to remain strictly on your own host.
+
+## Data minimization, not an exfiltration wall
+
+Code mode reduces data sent to model providers by default. It is not a hard DLP boundary:
+
+- The model authors the JavaScript program and can write `return await tools.list_orders()` or `console.log(...)` to return every row it reads.
+- `limits.max_output_bytes` (default `65,536` bytes) caps response size, not content sensitivity.
+- Version 1 includes no pre-return redaction hook (though you can audit every output via events below).
+
+Apply the same rule as direct tool calling: never include a field or tool in `CodeMode::class` or `CodeMode(tools: [...])` if the model is never permitted to see that data.
+
+## Auditing outputs
+
+Listen to `CodeMode\Laravel\Events\ProgramExecuted` to log or inspect every executed program (`$event->source`), invoked tool list (`$event->toolNames`), and returned JSON payload (`$event->result->json`). Note that `ProgramExecuted` fires only when a `RunResult` is produced (not on `RunnerUnavailable`, host exceptions, or `RunAborted`).

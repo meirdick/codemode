@@ -1,0 +1,138 @@
+---
+title: workerd runner
+description: Run JavaScript programs in local V8 isolates with codemode/runner-workerd, bubblewrap Linux namespace isolation, and Supervisor or systemd.
+sidebar:
+  label: workerd
+  order: 3
+---
+
+The `workerd` runner (`codemode/runner-workerd`) executes each program inside a fresh V8 isolate created by Cloudflare's local `workerd` runtime. Each isolate receives an empty `env`, no network bindings, and a single RPC capability for `tools`. Your PHP process connects to a local *sidecar* over a Unix socket or loopback WebSocket and executes tool calls inside Laravel.
+
+<Aside type="danger" title="Local workerd is not a VM boundary">
+  Cloudflare documents that local `workerd` isolates are not a hardened multi-tenant sandbox against V8 engine exploits, and local `workerd` does not preempt infinite CPU loops per isolate. Enable `bwrap` (automatic when supported) to strip host network and filesystem access from `workerd`, and use a VM or the [Cloudflare runner](/runners/cloudflare/) for hostile untrusted code.
+</Aside>
+
+## Requirements
+
+- Linux with PHP 8.2+, `ext-curl`, and `ext-json` (`ext-pcntl` recommended for clean `SIGTERM` handling).
+- `npm` so `codemode:install workerd` can download the tested `workerd` release (or set `WORKERD_BIN` to `workerd` `2026-11-24` / npm `1.20261124.1` or newer).
+- `bwrap` (bubblewrap) recommended for Linux namespace isolation.
+
+## Quick start
+
+Install the package, configure the binary and `.env` keys, and start the foreground sidecar:
+
+```bash
+composer require codemode/runner-workerd
+php artisan codemode:install workerd
+php artisan codemode:start
+```
+
+In a second terminal, verify the runner responds:
+
+```bash
+php artisan codemode:runners
+```
+
+For each `workerd` block, the output adds a `bwrap setting:` line that shows what `codemode:start` reads from config: `on`, `off`, `not set` (`codemode:start` tries `bwrap`), or `not read` (the block has no `'bwrap'` key). It shows the setting, not the state of a running sidecar. A `workerd` block that is not the default runner and has no token and no URL other than the default shows `not set up (php artisan codemode:install workerd)`; the command does not connect to it. So an app that uses only the Cloudflare runner (which installs `codemode/runner-workerd`) never probes port `8787`.
+
+## How `codemode:install workerd` configures `bwrap` and sockets
+
+`codemode:install workerd` installs `workerd` into `$XDG_CACHE_HOME/codemode/workerd` (or `~/.cache/codemode/workerd`), generates a 64-character hex `CODEMODE_WORKERD_TOKEN` without printing it, and tests whether `bwrap` can sandbox `workerd` on the current host:
+
+| Host check outcome | `.env` entries written | Exit code |
+| --- | --- | --- |
+| `bwrap` works (and no TCP URL is forced) | `CODEMODE_RUNNER=workerd`, `CODEMODE_WORKERD_BWRAP=true`, `CODEMODE_WORKERD_URL=unix://<storage>/codemode/workerd.sock` (when no URL was set), `CODEMODE_WORKERD_TOKEN` | `0` |
+| `bwrap` cannot run, interactive terminal | `CODEMODE_RUNNER=workerd`, `CODEMODE_WORKERD_BWRAP=false`, `CODEMODE_WORKERD_TOKEN` (prints warning with reason) | `0` |
+| `bwrap` cannot run, non-interactive (CI, deploy script, `--no-interaction`) | None (clears any stale `true` setting and instructs you to pass `--no-bwrap`) | `1` |
+| `--no-bwrap` flag passed | Skips check; writes `CODEMODE_RUNNER=workerd`, `CODEMODE_WORKERD_BWRAP=false`, `CODEMODE_WORKERD_TOKEN` | `0` |
+| `CODEMODE_WORKERD_BWRAP=false` (or `0`) set outside `.env` (a process environment variable) | Skips check; writes `CODEMODE_RUNNER=workerd`, `CODEMODE_WORKERD_BWRAP=false`, `CODEMODE_WORKERD_TOKEN` | `0` |
+| `CODEMODE_WORKERD_BWRAP=true` (or `1`) set outside `.env`, and `bwrap` cannot run | None, also at an interactive terminal | `1` |
+
+Many Docker containers and PaaS hosts block unprivileged Linux user namespaces. On those hosts, pass `--no-bwrap` explicitly in automated deploy scripts:
+
+```bash
+php artisan codemode:install workerd --no-bwrap
+```
+
+<Aside type="caution" title="Keep the Unix socket in its own directory">
+  Inside `bwrap`, `workerd` has read-write access to the socket's parent directory. The default path (`storage/codemode/workerd.sock`) uses a dedicated directory containing only the socket and its lock file. Never place the socket in your project root or directly in `storage/`, or `workerd` could read `.env` or application files. Unix socket paths must also be at most 107 bytes.
+</Aside>
+
+### What `bwrap` isolates
+
+When `bwrap` is active, `workerd` runs with unshared Linux namespaces, zero Linux capabilities, and no network stack. It sees only read-only system libraries (`/usr`, `/lib*`, `/bin`, `/sbin`, `/etc/ld.so.cache`, `/etc/ssl`, `/etc/ca-certificates`, `/etc/pki`), fresh `/proc`, `/dev`, and empty `/tmp` mounts, its private mode-`0700` state directory, and the dedicated socket directory.
+
+## How `codemode:start` runs the sidecar
+
+`codemode:start` reads `config('codemode')` (safe with `php artisan config:cache`) and replaces the Artisan process (`exec` via `ext-pcntl`) with `vendor/bin/codemode-workerd`:
+
+- **Obeys `runners.workerd.bwrap` (`CODEMODE_WORKERD_BWRAP`):**
+  - `true` (or `1`): verifies `bwrap` and runs inside `bwrap`; fails closed if `bwrap` cannot start or if `url` is TCP instead of `unix://`.
+  - `false` (or `0`): runs without `bwrap`.
+  - `null` (unset): attempts `bwrap`; falls back with a warning at an interactive terminal, or exits `1` in non-interactive supervisors unless `--no-bwrap` is passed.
+  - Per-run CLI overrides: `--bwrap` or `--no-bwrap`.
+- **Scrubs secrets from the environment:** strips every variable defined in your app's `.env` (`APP_KEY`, `DB_PASSWORD`, API keys) and all `CODEMODE_*` keys before spawning the sidecar, forwarding `CODEMODE_WORKERD_TOKEN` via environment (never CLI `argv`). `workerd` itself receives only `TZ`, `LANG`, `PATH`, a 1-byte core dump limit, and no inherited open file descriptors above `stderr`.
+- **Prevents duplicate listeners:** acquires an exclusive lock (`workerd.sock.lock` or `storage/codemode/workerd-<hash>.lock`) and verifies the URL is not already bound.
+
+### CLI options
+
+| Command | Option | Effect |
+| --- | --- | --- |
+| `codemode:install workerd` | `--socket` | Writes `CODEMODE_WORKERD_URL=unix://<realpath(storage)>/codemode/workerd.sock`, replacing a TCP URL. |
+| `codemode:install workerd` | `--no-bwrap` | Skips the `bwrap` check and writes `CODEMODE_WORKERD_BWRAP=false`. |
+| `codemode:install workerd` | `--force` | Rotates `CODEMODE_WORKERD_TOKEN` even if one already exists. |
+| `codemode:start` | `--runner=<name>` | Starts a non-default runner block. |
+| `codemode:start` | `--bwrap` / `--no-bwrap` | Forces `bwrap` on or off for this process start. |
+| `codemode:start` | `--heap-mb=N` | Sets per-isolate V8 heap limit in MB (default `128`). |
+| `codemode:start` | `--max-rss-mb=N` | Restarts `workerd` when process RSS exceeds `N` MB (default `2048`). |
+
+## Production process supervision
+
+Supervise `codemode:start` just like `php artisan queue:work`. Always run `codemode:install workerd` as the same OS user (`www-data`) so `workerd` is cached in that user's home directory, or set `WORKERD_BIN` explicitly.
+
+### Supervisor
+
+```ini title="/etc/supervisor/conf.d/codemode-workerd.conf"
+[program:codemode-workerd]
+command=php /var/www/app/artisan codemode:start
+directory=/var/www/app
+user=www-data
+autostart=true
+autorestart=true
+stopsignal=TERM
+stopwaitsecs=10
+redirect_stderr=true
+stdout_logfile=/var/www/app/storage/logs/codemode-workerd.log
+```
+
+### systemd
+
+```ini title="/etc/systemd/system/codemode-workerd.service"
+[Unit]
+Description=Code mode workerd sidecar
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/var/www/app
+ExecStart=/usr/bin/php /var/www/app/artisan codemode:start
+Restart=always
+KillSignal=SIGTERM
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Restart the service whenever you change `.env` (re-run `php artisan config:cache` first if cached) or update `codemode/runner-workerd`, because the sidecar stages the loader Worker script on startup.
+
+<Aside type="note" title="Upgrading an existing deployment">
+  If an existing deployment has a published `config/codemode.php` without `'bwrap' => env('CODEMODE_WORKERD_BWRAP')` or runs on TCP without `CODEMODE_WORKERD_BWRAP`, add the `'bwrap'` key to `runners.workerd` and run `php artisan codemode:install workerd --socket` (or `--no-bwrap` where `bwrap` is unavailable) before restarting Supervisor/systemd.
+</Aside>
+
+## Runtime limits and failure behavior
+
+- **CPU and busy loops:** local `workerd` runs isolates on a single thread without per-isolate CPU preemption. An infinite loop holds the sidecar until the health watchdog restarts `workerd` (`limits.timeout_ms` + ~3 seconds). Concurrent runs queued on that sidecar wait or fail with `RunnerUnavailable(lost)` on restart. Run one sidecar per PHP worker or use the [Cloudflare runner](/runners/cloudflare/) if tenants must not delay one another.
+- **Memory:** ignores `limits.max_memory_bytes` in favor of `--heap-mb` (default 128 MB) and `--max-rss-mb` (default 2,048 MB). Exceeding the V8 heap terminates `workerd`; a solo run receives `limit`, whereas concurrent in-flight runs receive `lost`. With `workerd` as the default runner, the `execute_code` description and its limits line give 128 MB of memory, not `max_memory_bytes`.
+- **Source size:** up to 262,144 bytes (capped first by `codemode.limits.max_source_bytes`, default 65,536 bytes).

@@ -1,0 +1,96 @@
+# Each night: the suites of codemode/laravel-mcp and codemode/laravel-ai against the heads of
+# laravel/mcp (main) and laravel/ai (1.x), not against their releases on Packagist.
+#
+# The job clones the heads into .upstream/ of the checkout and adds them as path repositories to
+# the composer.json of the package, in the job only, with relative paths ("../../.upstream/...":
+# PackageTest of laravel-mcp checks that each path repository starts with "../"). options.versions
+# gives them the versions 1.4.99 and 1.6.99, so the constraints ^1.4 and ^1.6 of the package take
+# them. The process runner tests skip here (no engine): this workflow checks the hosts, not the
+# runners. tests.yml runs them.
+
+name: upstream
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  suite:
+    name: ${{ matrix.package }} on upstream heads (PHP ${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: laravel-mcp
+            php: '8.2'
+          - package: laravel-mcp
+            php: '8.5'
+          - package: laravel-ai
+            php: '8.3'
+          - package: laravel-ai
+            php: '8.5'
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+        working-directory: packages/${{ matrix.package }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, mbstring, curl, json
+          coverage: none
+          tools: composer
+
+      - name: Clone laravel/mcp main and laravel/ai 1.x
+        run: |
+          git clone --quiet --depth 1 --branch main https://github.com/laravel/mcp.git ../../.upstream/mcp
+          git clone --quiet --depth 1 --branch 1.x https://github.com/laravel/ai.git ../../.upstream/ai
+          {
+            echo "### Upstream heads"
+            echo "- laravel/mcp main: $(git -C ../../.upstream/mcp rev-parse --short HEAD)"
+            echo "- laravel/ai 1.x: $(git -C ../../.upstream/ai rev-parse --short HEAD)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # laravel-ai also needs laravel/mcp (require-dev), so both packages get both clones.
+      - name: Take laravel/mcp and laravel/ai from the clones (in this job only)
+        env:
+          UPSTREAM: ../../.upstream
+        run: |
+          php <<'PHP'
+          <?php
+          $file = 'composer.json';
+          $json = json_decode(file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+          $base = getenv('UPSTREAM');
+          $clones = [
+              ['laravel/mcp', "{$base}/mcp", '1.4.99'],
+              ['laravel/ai', "{$base}/ai", '1.6.99'],
+          ];
+          $repositories = [];
+          foreach ($clones as [$name, $path, $version]) {
+              $repositories[] = ['type' => 'path', 'url' => $path, 'options' => ['symlink' => false, 'versions' => [$name => $version]]];
+          }
+          $json['repositories'] = [...$repositories, ...($json['repositories'] ?? [])];
+          file_put_contents($file, json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n");
+          PHP
+
+      - name: Install the dependencies
+        run: |
+          composer update --no-interaction --no-progress --prefer-dist
+          composer show laravel/mcp | grep -E '^(name|versions|source|dist)'
+          if composer show laravel/ai >/dev/null 2>&1; then composer show laravel/ai | grep -E '^(name|versions|source|dist)'; fi
+
+      - name: Suite
+        run: prlimit --core=1:1 vendor/bin/pest </dev/null

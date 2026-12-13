@@ -1,0 +1,96 @@
+---
+title: Installation
+description: Install code mode for laravel/mcp or laravel/ai, verify the default runner, and publish config/codemode.php.
+sidebar:
+  label: Installation
+  order: 1
+---
+
+<Render file="status" />
+
+## Requirements
+
+| Requirement | `codemode/laravel-mcp` | `codemode/laravel-ai` |
+| --- | --- | --- |
+| PHP | 8.2 or later | 8.3 or later |
+| Laravel | 12.41.1+ or 13.x | 12.41.1+ or 13.x |
+| Upstream SDK | `laravel/mcp` `^1.4` | `laravel/ai` `^1.6` |
+| Required PHP extensions | `mbstring`, `ctype` | `mbstring`, `ctype` |
+| Optional PHP extension | `intl` | `intl` |
+
+The default interpreter runner requires `ext-mbstring` and `ext-ctype`. Without `ext-intl`, `localeCompare()` with the `usage` or `collation` option or on text outside printable ASCII, and non-ASCII `normalize()` return an `unsupported` error; standard ASCII and UTC operations still work. Compact number formatting needs `ext-intl` and PHP 8.5 or later.
+
+The optional runners need more PHP extensions:
+
+| Runner package | Required | Optional |
+| --- | --- | --- |
+| `codemode/runner-process` | `ctype` | `curl` (engine download; not needed with `--from`), `pcntl` (clean stop of the install script), `posix` |
+| `codemode/runner-workerd` | `curl`, `json` | `pcntl` (clean `SIGTERM` handling of the sidecar) |
+| `codemode/runner-cloudflare` | `curl`, `json` | none |
+
+## Install with Composer
+
+For a `laravel/mcp` server:
+
+```bash
+composer require codemode/laravel-mcp
+```
+
+For a `laravel/ai` agent:
+
+```bash
+composer require codemode/laravel-ai
+```
+
+You can install both packages in the same Laravel application. They share `config/codemode.php` and the same configured runner.
+
+### Included dependencies
+
+Composer installs these four packages automatically. Laravel package discovery registers the service provider of `codemode/laravel`:
+
+| Package | Purpose |
+| --- | --- |
+| `codemode/laravel` | Configuration, runner manager, `Runner` facade, schema checks, hints, and Artisan commands. |
+| `codemode/codemode` | Shared `CodeRunner` and `ToolBridge` contracts. |
+| `codemode/interpreter` | Default pure-PHP JavaScript runner (no external binary or sidecar required). |
+| `mck89/peast` | ECMAScript parser used by the interpreter runner. |
+
+<Aside type="tip">
+  If your `composer.json` runs `vendor:publish --force` in `post-update-cmd`, install with `--no-scripts` and run `php artisan package:discover` manually so existing published configs are not overwritten.
+</Aside>
+
+## Verify the setup
+
+Run the health check command to confirm the default runner executes a test program (`return 1`):
+
+```bash
+php artisan codemode:runners
+```
+
+The command lists every known driver and tests each configured block whose driver package is installed. Optional runners that you have not installed appear as `not installed` without failing the check, and installed runners that you have not set up appear as `not set up (php artisan codemode:install <driver>)`; the command does not connect to them. The command then exits with `0`. See [Artisan commands](/commands/).
+
+## Publish the configuration (optional)
+
+Code mode works out of the box with sensible defaults. Publish `config/codemode.php` only when you want to customize limits, hints, or runner blocks:
+
+```bash
+php artisan vendor:publish --tag=codemode-config
+```
+
+See [Configuration](/configuration/) for every setting and environment variable.
+
+## Install another runner (optional)
+
+The interpreter runner works without a setup step. To use another runner, install its package and run its install command:
+
+| Runner | Commands |
+| --- | --- |
+| `process` (Linux x86_64) | `composer require codemode/runner-process`, then `php artisan codemode:install process`. Run `php artisan codemode:install process --no-interaction` again in each deploy, after `composer install`. See [Process runner](/runners/process/). |
+| `workerd` | `composer require codemode/runner-workerd`, then `php artisan codemode:install workerd` and a supervised `php artisan codemode:start`. See [workerd runner](/runners/workerd/). |
+| `cloudflare` | `composer require codemode/runner-cloudflare`, then `php artisan codemode:install cloudflare` at a terminal; it offers to deploy the Worker. See [Cloudflare runner](/runners/cloudflare/). |
+
+## Next steps
+
+- Add code mode to an MCP server: [laravel/mcp servers](/mcp/)
+- Add code mode to an AI agent: [laravel/ai agents](/ai/)
+- Switch to the process, `workerd`, or Cloudflare runner: [Runners](/runners/)

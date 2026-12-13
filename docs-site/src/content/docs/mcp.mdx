@@ -1,0 +1,143 @@
+---
+title: laravel/mcp servers
+description: Add HasCodeMode and the CodeMode::class catalog key to a laravel/mcp server, scope callable tools, and configure MCP annotations.
+sidebar:
+  label: MCP servers
+  order: 2
+---
+
+## Quick start
+
+Add the `HasCodeMode` trait to your `laravel/mcp` server and place the tools that a program may call under the `CodeMode::class` key in `$tools`:
+
+```php
+<?php
+
+namespace App\Mcp\Servers;
+
+use App\Mcp\Tools\Shop;
+use CodeMode\Mcp\CodeMode;
+use CodeMode\Mcp\HasCodeMode;
+use Laravel\Mcp\Server;
+use Laravel\Mcp\Server\Tools\ToolSearch;
+
+class ShopServer extends Server
+{
+    use HasCodeMode;
+
+    protected array $tools = [
+        // Exposed to search_tools, execute_tools, and execute_code.
+        // MCP name "get-order" becomes tools.get_order({...}) inside a program.
+        CodeMode::class => [
+            Shop\ListOrders::class,
+            Shop\GetOrder::class,
+            Shop\GetCustomer::class,
+        ],
+
+        // Exposed to search_tools and execute_tools only.
+        // Programs cannot call these tools.
+        ToolSearch::class => [
+            Shop\CreateRefund::class,
+            Shop\UpdateOrderStatus::class,
+        ],
+    ];
+}
+```
+
+Register your server route in `routes/ai.php` as usual (if missing, run `php artisan vendor:publish --tag=ai-routes`):
+
+```php
+use App\Mcp\Servers\ShopServer;
+use Laravel\Mcp\Facades\Mcp;
+
+Mcp::web('/mcp/shop', ShopServer::class);
+```
+
+Your existing `laravel/mcp` tool classes need no changes. By default, programs run in the pure-PHP interpreter runner; see [Runners](/runners/) to switch to `process`, `workerd`, or `cloudflare`.
+
+<Aside type="caution">
+  Never add `ExecuteCode::class` directly to `$tools`. Always declare tools under `CodeMode::class => [...]` with `HasCodeMode`; an unconfigured `ExecuteCode` instance has no catalog and throws a `LogicException`.
+</Aside>
+
+## Catalogs, meta-tools, and `tools/list`
+
+In `laravel/mcp`, a *catalog* hides a large set of tools behind two *meta-tools* (`search_tools` and `execute_tools`) declared via `ToolSearch::class`. `HasCodeMode` merges `CodeMode::class` and `ToolSearch::class` into one catalog and appends a third meta-tool, `execute_code`, scoped strictly to the `CodeMode::class` entries.
+
+| `$tools` configuration | Advertised in `tools/list` | What `execute_code` can call |
+| --- | --- | --- |
+| `CodeMode::class => [...]` | `search_tools`, `execute_tools`, `execute_code` | Tools under `CodeMode::class` |
+| `CodeMode::class` + `ToolSearch::class` | `search_tools`, `execute_tools`, `execute_code` (`search_tools` and `execute_tools` span both lists) | Tools under `CodeMode::class` only |
+| `ToolSearch::class` only (with trait) | `search_tools`, `execute_tools` | None (`execute_code` is not added) |
+| Direct tool alongside `CodeMode::class` | The direct tool plus the three meta-tools | Tools under `CodeMode::class` only |
+| Same tool listed directly and under `CodeMode::class` | The direct tool plus the three meta-tools | Both direct calls and `execute_code` programs |
+| `CODEMODE_ENABLED=false` or `0` | `search_tools`, `execute_tools` (no `execute_code`) | None (no runner is built) |
+
+When listing the same tool in two places (for example, directly and under `CodeMode::class`), pass the exact same class string or the exact same object instance in both places so `laravel/mcp` does not reject it as a duplicate tool name.
+
+## Scope, naming, and authorization
+
+A program can call only the tools listed under `CodeMode::class` that pass authorization for the active request:
+
+- **Scope isolation:** calling a direct-only tool or a `ToolSearch::class`-only tool throws a `TypeError` in JavaScript and is rejected at the host bridge, which is the security boundary.
+- **Per-request visibility:** tools hidden by `shouldRegister()` for the current user are excluded from both `execute_code`'s description and the `tools` object, and `shouldRegister()` is checked a second time on every call.
+- **Identifier mapping:** non-identifier characters become `_`, so `get-order` is called as `tools.get_order({ ... })`. Name mapping runs across the entire catalog so program names stay stable across users. See [Programs](/programs/#calling-tools).
+- **Separate call cap:** programs use `codemode.limits.max_tool_calls` (default `50`), not `mcp.tool_search.max_tool_calls`.
+
+### Direct-call error pointers
+
+Models sometimes try to call a catalog tool directly via `tools/call` instead of wrapping it in `execute_code` or `execute_tools`. `HasCodeMode` overrides `tools/call` (unless your server registers a custom `tools/call` handler) to append clear guidance to `laravel/mcp`'s `-32602` error for visible catalog tools:
+
+- Tool under `CodeMode::class`: `Tool [get-order] not found. get-order is not a listed tool. Call it in execute_code as tools.get_order(...). Or run it with execute_tools.`
+- Tool only under `ToolSearch::class`: `Tool [create-refund] not found. create-refund is not a listed tool. Run it with execute_tools.`
+
+## Call validation pipeline
+
+Every tool call from a program dispatches through `ToolSearch::invokeTool()`, the exact path `execute_tools` uses:
+
+1. **Tool allowlist:** verifies the program name belongs to this request's `CodeMode::class` scope.
+2. **Strict JSON type check:** validates arguments against the tool's `inputSchema` (`"7"` does not match `integer`). Schema errors fail the call before the tool runs.
+3. **Nested MCP execution:** runs as a nested `tools/call` request, re-checking `shouldRegister()` and running your tool's own validation.
+4. **Catchable tool errors:** `laravel/mcp` error responses reject the promise in JavaScript so the program can catch them or let the run fail with `error.type = "tool"`.
+
+<Aside type="note">
+  `laravel/mcp` root schemas do not set `additionalProperties: false`, so extra top-level keys pass JSON Schema validation. Validate unknown keys inside your tool if you want to reject them. With `hints` enabled, the response still names an undeclared top-level argument key for the model, unless the tool's error already names it.
+</Aside>
+
+## Derived MCP annotations
+
+`execute_code` computes its MCP annotations dynamically from the visible tools in `CodeMode::class` (`Laravel\Mcp\Server\Tools\Annotations`). Because a program can call any tool in scope, `execute_code` claims a safety property only when every visible tool shares it:
+
+| Visible tools in `CodeMode::class` | Resulting `execute_code` annotations |
+| --- | --- |
+| Every tool has `#[IsReadOnly]` | `readOnlyHint: true` |
+| At least one tool writes, and every writing tool has `#[IsDestructive(false)]` | `destructiveHint: false` |
+| Every tool has `#[IsOpenWorld(false)]` | `openWorldHint: false` (otherwise `true`) |
+| Empty scope | `readOnlyHint: true`, `openWorldHint: false` |
+
+`idempotentHint` is never set because a program can invoke a tool multiple times in a loop. Add `#[IsReadOnly]` to all read tools. Then an MCP client that asks the user to approve each tool that is not read-only can run a read-only `execute_code` scope without a prompt.
+
+## Servers that override `start()`
+
+`HasCodeMode` hooks `Server::start()` and reads `$tools` after `boot()` runs, so it captures any tools added in `boot()`. If your server overrides `start()` directly, omit the trait and place these two lines at the end of `boot()`:
+
+```php
+$this->tools = CodeMode::rewrite($this->tools);
+$this->addMethod('tools/call', \CodeMode\Mcp\Methods\CallTool::class);
+```
+
+## Clients with their own code mode
+
+Clients such as Claude Code, OpenAI's hosted `mcp` tool with programmatic calling, and Cloudflare MCP portals inspect `tools/list` directly. They see `search_tools`, `execute_tools`, `execute_code`, and any plain tools on your server, not the tools hidden inside `CodeMode::class`:
+
+- To let client-side code call your tools directly, either list those tools as plain entries alongside `CodeMode::class` or expose a second MCP route without `HasCodeMode` (required for Cloudflare MCP portals).
+- Anthropic's MCP connector does not allow Anthropic-hosted code to call MCP tools, so `execute_code` provides code mode for those clients.
+- Define `outputSchema()` on your tools so generated signatures include typed return shapes instead of `Promise<unknown>`, and return `Response::structured()` so a program gets that structured value.
+
+## Disable code mode
+
+Set `CODEMODE_ENABLED=false` (or `0`) in `.env`. `HasCodeMode` treats `CodeMode::class` identically to `ToolSearch::class`, hides `execute_code` from `tools/list`, and instantiates no runner. Another value, such as `yes` or `on`, is a config fault: `execute_code` stays in `tools/list`, and each run fails closed with `misconfigured`.
+
+## Next steps
+
+- [Programs](/programs/): JavaScript profile, response format, and diagnostic hints.
+- [Testing](/testing/): test MCP servers with `Runner::fake()`.

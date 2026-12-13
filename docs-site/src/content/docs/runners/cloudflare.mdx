@@ -1,0 +1,124 @@
+---
+title: Cloudflare runner
+description: Execute programs off-host in fresh Cloudflare Dynamic Workers with per-isolate CPU caps and a daily budget guard.
+sidebar:
+  label: Cloudflare
+  order: 4
+---
+
+The `cloudflare` runner (`codemode/runner-cloudflare`) executes every program in a brand-new Cloudflare Dynamic Worker: an isolated V8 environment on Cloudflare's edge with no outbound network, an empty `env`, and only the `tools` RPC binding. It runs the exact same loader Worker code as `codemode/runner-workerd`.
+
+Your Laravel app initiates an outbound HTTPS/WebSocket connection to your deployed loader Worker, so your app never needs a public inbound webhook or tunnel. Each tool call travels back over that connection and executes locally inside your Laravel process.
+
+## When to choose Cloudflare
+
+- **No local daemon allowed:** ideal for serverless PHP, PaaS containers without user namespaces, or hosts where you do not want to supervise `workerd`.
+- **Strong multi-tenant isolation:** programs execute off your infrastructure, and Cloudflare enforces per-isolate CPU limits so one busy script never stalls concurrent requests.
+
+Skip this runner when tool results must never transit Cloudflare's network (see [Data and privacy](/privacy/)), when you need zero per-run usage fees, or when you need a memory limit different from Cloudflare's fixed 128 MB isolate cap.
+
+## Requirements
+
+- Cloudflare account on the Workers Paid plan (required for Dynamic Workers) with an active `workers.dev` subdomain.
+- `wrangler` `4.156` or later authenticated via `wrangler login` (run `wrangler whoami` to find your Account ID).
+- `openssl` CLI, `curl` (to read the daily cap of a Worker on a redeploy), Linux, and PHP 8.2+ with `ext-curl` and `ext-json`.
+
+## Installation and deployment
+
+Composer installs `codemode/runner-workerd` automatically alongside `codemode/runner-cloudflare` because both share the loader Worker source. At a terminal, `codemode:install cloudflare` offers to deploy the Worker for you:
+
+```bash
+composer require codemode/runner-cloudflare
+php artisan codemode:install cloudflare
+php artisan codemode:runners
+```
+
+### How `codemode:install cloudflare` deploys
+
+When `CODEMODE_CLOUDFLARE_URL` and `CODEMODE_CLOUDFLARE_TOKEN` are not set and you run the command at an interactive terminal, it guides the deploy:
+
+1. Finds `wrangler` (`WRANGLER`, then `PATH`, then `node_modules/.bin/wrangler` of the app) and checks that it is `4.156.0` or later.
+2. Reads the account from `CLOUDFLARE_ACCOUNT_ID`, or else from `wrangler whoami` (with a choice when you have more than one account).
+3. Asks for the Worker name and the daily cap. The defaults (the name in your `.env`, else `codemode-runner`, and `1000`) show as placeholders: press Enter to take them.
+4. Checks that no Worker of that name is on the account. If one is, it can serve another app, so the command asks for another name.
+5. Shows a summary (the Worker name, the account by the first 6 characters of its ID, the Workers Paid plan, that each run costs money, the daily cap, and the env file it writes) and asks for confirmation. The default is no.
+6. Runs `vendor/bin/codemode-cloudflare-deploy`, then checks `GET /health` of the new Worker and writes `CODEMODE_RUNNER=cloudflare`. A new token takes some seconds to work, so the command repeats the check for up to 30 seconds. If the token still does not work, it exits `1` and tells you to run `php artisan codemode:install cloudflare` again, not to deploy again.
+
+The command never prints the full account ID, the URL, or the token. If you answer no, nothing is deployed, and the command prints the deploy command for you to run later (exit `0`).
+
+### Behavior without a terminal
+
+`codemode:install cloudflare` never deploys under `--no-interaction`, in CI, or in a deploy script, because a deploy creates a billable public Worker. Without a terminal and without `CODEMODE_CLOUDFLARE_URL` and `CODEMODE_CLOUDFLARE_TOKEN`, it prints the deploy steps for your `.env` path, leaves `CODEMODE_RUNNER` unchanged, and exits `1`, so a deploy script does not take "not deployed" for "installed".
+
+To deploy by hand, run the script with your account ID (`wrangler whoami` lists it), then run the install to check the Worker:
+
+```bash
+CLOUDFLARE_ACCOUNT_ID=<your-account-id> vendor/bin/codemode-cloudflare-deploy --name codemode-<app> --env-file .env
+php artisan codemode:install cloudflare
+```
+
+When the URL and the token are already set, `codemode:install cloudflare` only checks `GET /health` with the token. On success it prints the loader version and today's count against the daily cap, and writes `CODEMODE_RUNNER=cloudflare`. When the count has reached the cap, it also warns that the Worker refuses every run until 00:00 UTC and prints the command that raises the cap. It exits `1` and writes nothing when the Worker refuses the token, has no `RUNNER_TOKEN` secret, runs another loader version, does not answer, or does not answer as a code mode Worker. If you deployed in the last minute, run the command again first: a new token takes some seconds to work. If `config:cache` is active and `.env` holds another URL or token than the cached config, it checks the lines of `.env` and reminds you to run `php artisan config:cache` again.
+
+### Deploy script options
+
+`vendor/bin/codemode-cloudflare-deploy` deploys the loader Worker via Wrangler, generates a 64-character hex secret via `openssl rand -hex 32`, uploads it as the Worker's `RUNNER_TOKEN` secret, and writes `CODEMODE_CLOUDFLARE_URL`, `CODEMODE_CLOUDFLARE_TOKEN`, and `CODEMODE_CLOUDFLARE_WORKER` into `.env` without printing the URL or the token.
+
+| Option / Variable | Purpose |
+| --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | Required environment variable naming the target Cloudflare account. |
+| `WRANGLER=/path/to/wrangler` | Optional `wrangler` command (for example `$PWD/node_modules/.bin/wrangler` or `"npx wrangler"`, split at spaces). Give a path as an absolute path: the script runs `wrangler` from a temporary folder. A path with a space does not work. |
+| `--env-file PATH` | Target env file to update instead of `./.env`. |
+| `--keep-token` | Redeploys Worker code after `composer update` without rotating `RUNNER_TOKEN` or editing `.env`. |
+| `--name NAME` | Worker name (must start with `codemode-`; lowercase letters, digits, and `-`, at most 63 characters). Default: `CODEMODE_CLOUDFLARE_WORKER` of the env file, else the name in its URL, else `codemode-runner`. |
+| `--daily-cap N` | Sets `MAX_DYNAMIC_WORKERS_PER_DAY` on the deployed Worker. Default: a redeploy keeps the cap the Worker has now (read from `/health`); a first deploy sets `1000`. With `--keep-token`, when the current cap cannot be read, the script stops and asks for `--daily-cap`. |
+| `--replace` | Writes over a Worker of this name that the env file does not hold. Without it, the script refuses (exit `2`), because that Worker can serve another app. |
+
+The script protects your setup:
+
+- **Env file:** it replaces only its three lines and keeps the other lines, their order, and the owner, group, and mode of the file (a new file gets mode `0600`). For a symlinked env file, it writes the target and keeps the link. Before a deploy that makes a new token, it checks that it can write the file, so a new token is never lost.
+- **Another account:** when the env file holds a Worker of this name on another `workers.dev` subdomain, the script deploys the code but stops before it changes the token (exit `2`). Check `CLOUDFLARE_ACCOUNT_ID`, or pass `--replace`.
+- **Redacted output:** after a failed `wrangler` call, it prints the `wrangler` output without account IDs, email addresses, the account table, token scopes, or `workers.dev` hosts.
+
+The script exits `2` for a usage error or a refusal, and `1` for a failed `wrangler` call or an env file it cannot write.
+
+After running `composer update`, always redeploy with `--keep-token` so the Worker's protocol version matches the PHP package. If you deploy without `--keep-token`, distribute the new `CODEMODE_CLOUDFLARE_TOKEN` line to all app servers (the old token no longer works) and re-run `php artisan config:cache` if config caching is active.
+
+## Token security
+
+- **Fail-closed authentication:** `RUNNER_TOKEN` must be at least 32 characters. If unset or shorter, every route returns HTTP `503`. Requests without a matching `Authorization: Bearer <token>` header receive HTTP `401` on every route, including `/health`.
+- **HTTPS required:** `CloudflareRunner` rejects non-HTTPS URLs except loopback (`127.0.0.1`, `localhost`, `[::1]`) for local Wrangler testing.
+- **Treat the token like an API key:** anyone holding `CODEMODE_CLOUDFLARE_TOKEN` can execute isolated JavaScript up to your daily cap (though they cannot access your Laravel app's tools, which exist only on connections your app initiates).
+
+## Daily Dynamic Worker cap
+
+To prevent runaway spend, a Durable Object counter tracks Dynamic Worker starts per UTC day against `MAX_DYNAMIC_WORKERS_PER_DAY` (default `1,000`). Every start attempt (including refused starts) increments the counter; once reached, runs fail with `RunnerUnavailable(capacity)` until `00:00 UTC`. Under heavy concurrent bursts across edge isolates, a small number of starts can cross the boundary before counts converge.
+
+Inspect today's usage via `/health` or `$runner->dailyCap()` in PHP:
+
+```bash
+curl -H "Authorization: Bearer $CODEMODE_CLOUDFLARE_TOKEN" "$CODEMODE_CLOUDFLARE_URL/health"
+```
+
+## Billing and limits
+
+- **Dynamic Worker loads:** each `execute_code` run loads one Dynamic Worker (`RunResult::$stats['dynamicWorkers']`), including multi-call `replay` runs. Check current Cloudflare Workers Paid pricing for Dynamic Worker loads and Durable Object requests (used by the daily cap counter and the `replay` bridge).
+- **CPU time:** the loader sets each isolate's CPU cap to `limits.timeout_ms`. Note that after a CPU limit termination, an isolate may consume up to ~2.5 seconds of trailing platform CPU that Cloudflare bills, though your PHP request returns on schedule.
+- **Fixed 128 MB memory cap:** Cloudflare enforces 128 MB (`134,217,728` bytes) per isolate. Configuring `limits.max_memory_bytes` above `134217728` fails closed as `misconfigured`; values below 128 MB cannot be enforced more tightly by the platform. With `cloudflare` as the default runner, the `execute_code` description and its limits line give 128 MB of memory, not `max_memory_bytes`.
+
+## Faults and fixes
+
+`php artisan codemode:runners` prints the fault reason, the cause, and a setup step that fits the fault. It names a deploy command only when a deploy fixes the fault, and that command always carries `--name` and `--env-file`, because the bare script can deploy over or rotate the token of another Worker:
+
+| Fault | Setup step printed |
+| --- | --- |
+| Worker runs another loader version (`misconfigured`) | `vendor/bin/codemode-cloudflare-deploy --keep-token --name <worker> --env-file <path>` |
+| Daily cap reached (`capacity`) | `vendor/bin/codemode-cloudflare-deploy --keep-token --daily-cap N --name <worker> --env-file <path>` to raise the cap, or wait until `00:00 UTC` |
+| Worker has no `RUNNER_TOKEN` secret (`misconfigured`, HTTP `503`) | A deploy without `--keep-token`, which sets a new token |
+| Worker refuses the token (`auth`) | Copy the `CODEMODE_CLOUDFLARE_TOKEN` line of the app server that deployed the Worker last, or deploy with a new token |
+| `max_memory_bytes` above 128 MB (`misconfigured`) | Set `CODEMODE_MAX_MEMORY_BYTES` to `134217728` or less. A deploy does not change this cap. |
+| Cloudflare refused to start a Dynamic Worker (`capacity`, not the daily cap) | Try again later. If it persists, check the limits of the account and its Workers Paid plan. |
+| Invalid `cloudflare` block (`misconfigured`) | Correct the block or the `CODEMODE_CLOUDFLARE_URL` and `CODEMODE_CLOUDFLARE_TOKEN` lines |
+
+The Worker name in a command comes from the URL, else from `CODEMODE_CLOUDFLARE_WORKER`, else the placeholder `NAME`. Set `CLOUDFLARE_ACCOUNT_ID` before you run a printed command.
+
+When `cloudflare` is not your default runner and neither a URL nor a token is set, `codemode:runners` shows the block as `not set up (php artisan codemode:install cloudflare)` and does not connect to it.

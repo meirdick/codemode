@@ -1,0 +1,159 @@
+---
+title: Configuration
+description: Complete reference for config/codemode.php, run limits, runner blocks, strict validation rules, and environment variables.
+sidebar:
+  order: 7
+---
+
+Both `codemode/laravel-mcp` and `codemode/laravel-ai` read `config/codemode.php` (config key `codemode`). Package defaults apply automatically until you publish the file:
+
+```bash
+php artisan vendor:publish --tag=codemode-config
+```
+
+## Validation rules and blank `.env` values
+
+- **Blank `.env` lines restore defaults:** in Laravel, an empty `.env` assignment (`CODEMODE_RUNNER=`) evaluates to `""`. Before validating config, `RunnerManager` replaces every `""` at any depth with the key's package default (or unsets unknown third-party keys so factory defaults apply).
+- **Fail-closed schema checking:** unknown keys at the top level, in `limits`, in `fixes`, or inside a runner block fail with `RunnerUnavailable(misconfigured)` and log the offending config path, value, and `.env` variable name.
+- **Boolean settings:** `enabled` (`CODEMODE_ENABLED`), `hints`, `fixes.null_as_absent`, and the runner keys `keep_connection` and `bwrap` accept `true`, `false`, `1`, `0`, `"1"`, `"0"`, `"true"`, and `"false"` (or blank/unset). `0` and `false` are off, so `CODEMODE_ENABLED=0` turns code mode off. Any other value, such as `yes`, `on`, or `2`, fails closed with `misconfigured`. `codemode:start`, `codemode:install workerd`, and the `bwrap setting:` line of `codemode:runners` read `CODEMODE_WORKERD_BWRAP` by the same rule.
+
+```text
+The interpreter runner is unavailable (misconfigured): Config key codemode.enabled (value "off") must be true or false. The published file reads it from CODEMODE_ENABLED.
+```
+
+## Top-level settings
+
+| Key | Environment variable | Default | Minimum | Description |
+| --- | --- | --- | --- | --- |
+| `enabled` | `CODEMODE_ENABLED` | `true` | | Set `false` or `0` to disable `execute_code` without redeploying. No runner is instantiated. Check `Runner::enabled()` in application code rather than `config('codemode.enabled')`. |
+| `default` | `CODEMODE_RUNNER` | `'interpreter'` | | Active runner block name under `runners` (or a registered driver name). |
+| `description_bytes` | `CODEMODE_DESCRIPTION_BYTES` | `null` (`6144` in `laravel/mcp`, `16384` in `laravel/ai`) | `4096` | Maximum UTF-8 byte budget for the `execute_code` description and TypeScript signatures. Overflow tools drop field comments first, then large enums, then list by name (`search_tools` supplies remaining schemas in `laravel/mcp`). |
+| `hints` | none | `true` | | Appends diagnostic hints to program errors and `note` fields. Never alters values. |
+| `fixes.null_as_absent` | none | `false` | | Drops top-level `null` arguments passed for optional non-nullable schema fields and records them in `ProgramExecuted::$droppedNulls`. |
+
+## Per-run limits (`limits`)
+
+Exceeding any cap below returns a program error (`"type": "limit"`) to the model rather than a runner fault.
+
+| Key | Environment variable | Default | Minimum | Description |
+| --- | --- | --- | --- | --- |
+| `limits.timeout_ms` | `CODEMODE_TIMEOUT_MS` | `10000` | `100` | Wall-clock limit in ms from program start to completion, including tool execution time (excluding runner startup). |
+| `limits.max_tool_calls` | `CODEMODE_MAX_TOOL_CALLS` | `50` | `1` | Maximum bridge calls per run (rejected calls count). |
+| `limits.max_output_bytes` | `CODEMODE_MAX_OUTPUT_BYTES` | `65536` | `1` | Maximum combined UTF-8 bytes of serialized result JSON and `console` lines. |
+| `limits.max_memory_bytes` | `CODEMODE_MAX_MEMORY_BYTES` | `67108864` (64 MiB) | `1` | Program memory limit in bytes (does not count host PHP tool execution). |
+| `limits.max_source_bytes` | `CODEMODE_MAX_SOURCE_BYTES` | `65536` (64 KiB) | `1` | Maximum program size in bytes after stripping a surrounding Markdown fence. |
+
+- **Slow tools:** `timeout_ms` is checked during computation and between tool calls; an already-running PHP tool finishes before the run terminates with `limit`. Apply explicit timeouts (such as `Http::timeout()`) inside external tools.
+- **Engine memory overrides:** `workerd` and `cloudflare` run each program with 128 MB, and the `execute_code` description gives 128 MB as the memory of these two runners, not `max_memory_bytes`. `workerd` uses its sidecar `--heap-mb` setting (default `128`) instead of `max_memory_bytes`. `cloudflare` enforces a fixed 128 MB platform cap and rejects `max_memory_bytes` above `134217728` as `misconfigured`. `interpreter` and `process` enforce `max_memory_bytes`.
+- **Clock and random seed:** not configurable in `codemode.php`. Every run receives `Carbon::now()` in milliseconds (and seed `1` automatically whenever `Carbon::hasTestNow()` is active via `freezeTime()` or `travelTo()`).
+
+## Runner blocks (`runners`)
+
+Each block under `runners` defines `driver`, an optional `start_timeout_ms` (positive integer), and driver-specific keys. Referencing a runner name with no block defaults to `['driver' => $name]`.
+
+<Aside type="note">
+  The published `config/codemode.php` also includes a `sandbox` block (`CODEMODE_SANDBOX_PROVIDER`, `CODEMODE_SANDBOX_IMAGE`). Its package, `codemode/runner-sandbox`, is not released. Leave the block intact; `codemode:runners` shows it as not released and, without `--all`, does not count it as a fault.
+</Aside>
+
+### `interpreter`
+
+```php
+'interpreter' => [
+    'driver' => 'interpreter',
+    'max_steps' => 1000000,
+],
+```
+
+| Key | Environment variable | Default | Description |
+| --- | --- | --- | --- |
+| `driver` | none | `'interpreter'` | Must be `'interpreter'`. |
+| `max_steps` | none | `1000000` | Positive integer step budget per run. |
+| `start_timeout_ms` | none | none | Accepted (integer `>= 1`), no effect. |
+
+### `process`
+
+```php
+'process' => [
+    'driver' => 'process',
+    'binary' => env('CODEMODE_PROCESS_BINARY'), // blank: the installed engine
+    'start_timeout_ms' => 2000,
+],
+```
+
+| Key | Environment variable | Default | Description |
+| --- | --- | --- | --- |
+| `driver` | none | `'process'` | Must be `'process'`. |
+| `binary` | `CODEMODE_PROCESS_BINARY` | `null` | Absolute path of the engine. `null` uses the engine that `codemode:install process` writes to `vendor/codemode/runner-process/bin/codemode-engine`. A relative path fails with `misconfigured`. `codemode:install process -- --to=<path>` writes this line. |
+| `start_timeout_ms` | none | `2000` | Startup deadline (integer `>= 1`) per attempt, from spawn until the engine is ready; retried once before failing with `unreachable`. Without the key, the runner uses `5000`. |
+
+Unknown keys in the block fail with `misconfigured`. See [Process runner](/runners/process/) for the install and the platforms.
+
+### `workerd`
+
+```php
+'workerd' => [
+    'driver' => 'workerd',
+    'url' => env('CODEMODE_WORKERD_URL', 'http://127.0.0.1:8787'),
+    'token' => env('CODEMODE_WORKERD_TOKEN'),
+    'bridge' => 'websocket',
+    'keep_connection' => true,
+    'start_timeout_ms' => 2000,
+    'bwrap' => env('CODEMODE_WORKERD_BWRAP'),
+],
+```
+
+| Key | Environment variable | Default | Description |
+| --- | --- | --- | --- |
+| `driver` | none | `'workerd'` | Must be `'workerd'`. |
+| `url` | `CODEMODE_WORKERD_URL` | `'http://127.0.0.1:8787'` | `http://host:port` or `unix:///absolute/path.sock`. |
+| `token` | `CODEMODE_WORKERD_TOKEN` | `null` | Shared bearer token (required for TCP URLs; optional on Unix sockets). |
+| `bridge` | none | `'websocket'` | `'websocket'` (single duplex socket) or `'replay'` (stateless HTTP rounds with journal replay). |
+| `keep_connection` | none | `true` | Reuses the WebSocket across runs in the same PHP process (no program state is shared; each run loads a fresh isolate). |
+| `start_timeout_ms` | none | `2000` | Startup deadline (`1` to `600000` ms) per attempt; retried once before failing with `unreachable`. |
+| `bwrap` | `CODEMODE_WORKERD_BWRAP` | `null` | Read by `codemode:start`: `true` requires `bwrap`, `false` disables `bwrap`, `null` tries `bwrap` automatically. `codemode:install workerd` writes `true` when `bwrap` can run with a Unix socket URL. `codemode:start --bwrap` and `--no-bwrap` override the setting for one start. |
+
+### `cloudflare`
+
+```php
+'cloudflare' => [
+    'driver' => 'cloudflare',
+    'url' => env('CODEMODE_CLOUDFLARE_URL'),
+    'token' => env('CODEMODE_CLOUDFLARE_TOKEN'),
+    'worker' => env('CODEMODE_CLOUDFLARE_WORKER'),
+    'bridge' => 'websocket',
+    'keep_connection' => false,
+    'start_timeout_ms' => 5000,
+],
+```
+
+| Key | Environment variable | Default | Description |
+| --- | --- | --- | --- |
+| `driver` | none | `'cloudflare'` | Must be `'cloudflare'`. |
+| `url` | `CODEMODE_CLOUDFLARE_URL` | `null` | Required `https://` URL of your deployed loader Worker (`http://` allowed only for loopback testing). |
+| `token` | `CODEMODE_CLOUDFLARE_TOKEN` | `null` | Required bearer token (`>= 32` chars) matching the Worker's `RUNNER_TOKEN` secret. |
+| `worker` | `CODEMODE_CLOUDFLARE_WORKER` | `null` | Worker name that the deploy script writes. Used only in the deploy command of a fault message when the URL does not name the Worker. A name the deploy script would refuse makes the block `misconfigured`. |
+| `bridge` | none | `'websocket'` | `'websocket'` or `'replay'` (backed by a Cloudflare Durable Object). |
+| `keep_connection` | none | `false` | Disabled by default because idle WebSocket billing characteristics are unverified (`true` cuts median latency from ~170 ms to ~90 ms). |
+| `start_timeout_ms` | none | `5000` | Startup deadline (`1` to `600000` ms) per attempt. |
+
+## Environment variable summary
+
+| Variable | Config path |
+| --- | --- |
+| `CODEMODE_ENABLED` | `codemode.enabled` |
+| `CODEMODE_RUNNER` | `codemode.default` |
+| `CODEMODE_TIMEOUT_MS` | `codemode.limits.timeout_ms` |
+| `CODEMODE_MAX_TOOL_CALLS` | `codemode.limits.max_tool_calls` |
+| `CODEMODE_MAX_OUTPUT_BYTES` | `codemode.limits.max_output_bytes` |
+| `CODEMODE_MAX_MEMORY_BYTES` | `codemode.limits.max_memory_bytes` |
+| `CODEMODE_MAX_SOURCE_BYTES` | `codemode.limits.max_source_bytes` |
+| `CODEMODE_DESCRIPTION_BYTES` | `codemode.description_bytes` |
+| `CODEMODE_PROCESS_BINARY` | `codemode.runners.process.binary` |
+| `CODEMODE_WORKERD_URL` | `codemode.runners.workerd.url` |
+| `CODEMODE_WORKERD_TOKEN` | `codemode.runners.workerd.token` |
+| `CODEMODE_WORKERD_BWRAP` | `codemode.runners.workerd.bwrap` |
+| `CODEMODE_CLOUDFLARE_URL` | `codemode.runners.cloudflare.url` |
+| `CODEMODE_CLOUDFLARE_TOKEN` | `codemode.runners.cloudflare.token` |
+| `CODEMODE_CLOUDFLARE_WORKER` | `codemode.runners.cloudflare.worker` |
+
+If your application uses `php artisan config:cache`, re-run `config:cache` and restart queue workers or `codemode:start` whenever you change `.env`.

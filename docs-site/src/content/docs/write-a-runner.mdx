@@ -1,0 +1,141 @@
+---
+title: Write a runner package
+description: Build a custom third-party runner driver against codemode/codemode, wire Artisan install/start hooks, and verify with the 175-case conformance suite.
+sidebar:
+  label: Write a runner
+  order: 12
+---
+
+A custom runner package adds a new execution backend (such as Firecracker microVMs, AWS Lambda, or a remote sandbox service) without depending on Laravel. The full normative specification is `SPEC.md` in the [codemode/codemode contract repository](https://github.com/meirdick/codemode-contract).
+
+## 1. Require the contract package
+
+Depend only on PHP 8.2+ and `codemode/codemode`, which provides the interfaces, value objects, JavaScript profile metadata, JSON helpers, and conformance test suite:
+
+```json title="composer.json"
+{
+    "name": "acme/codemode-runner-firecracker",
+    "require": {
+        "php": "^8.2",
+        "codemode/codemode": "^0.1"
+    }
+}
+```
+
+## 2. Implement `CodeRunner` (and `Closeable`)
+
+Implement `CodeMode\Contracts\CodeRunner`:
+
+```php
+use CodeMode\Contracts\Closeable;
+use CodeMode\Contracts\CodeRunner;
+use CodeMode\Contracts\ToolBridge;
+use CodeMode\Limits;
+use CodeMode\RunInputs;
+use CodeMode\RunResult;
+
+final class FirecrackerRunner implements CodeRunner, Closeable
+{
+    public function run(
+        string $source,
+        ToolBridge $bridge,
+        ?Limits $limits = null,
+        ?RunInputs $inputs = null,
+    ): RunResult {
+        // ...
+    }
+
+    public function close(): void
+    {
+        // Release kept sockets or child processes on Runner::purge().
+    }
+}
+```
+
+Key contract rules for `run()`:
+
+- Resolve null `$inputs` via `($inputs ?? new RunInputs)->resolve()` so the program clock and `Math.random()` seed stay pinned for the entire run.
+- Dispatch tool calls sequentially through `$bridge->call($name, $arguments)` in program call order. Propagate `RunAborted` and any non-`ToolCallFailed` `Throwable` out of `run()` immediately after stopping the remote engine.
+- Return `RunResult` for all JavaScript program outcomes (`ok`, `syntax`, `unsupported`, `runtime`, `tool`, `limit`). Never throw for a fault in the model's code.
+- Throw `CodeMode\Exceptions\RunnerUnavailable` with an appropriate `RunnerFault` (`NotInstalled`, `Misconfigured`, `Unreachable`, `Auth`, `Capacity`, `Lost`) when the runner infrastructure itself fails.
+- Read `CodeMode\Profile` constants (`GLOBALS`, `ABSENT_GLOBALS`, `BUILTIN_MEMBERS`, `DATE_PATTERNS`, `LOCALES`, `MESSAGES`) directly instead of duplicating lists.
+
+## 3. Implement `RunnerFactory`
+
+`RunnerManager` instantiates factories via `new YourRunnerFactory()` with zero constructor arguments (no Laravel container required) and passes the runner's config block from `config/codemode.php`:
+
+```php
+use CodeMode\BooleanSetting;
+use CodeMode\Contracts\CodeRunner;
+use CodeMode\Contracts\RunnerFactory;
+use InvalidArgumentException;
+
+final class FirecrackerRunnerFactory implements RunnerFactory
+{
+    public function make(array $config): CodeRunner
+    {
+        // Validate every key in $config; throw InvalidArgumentException
+        // on unknown keys or invalid values so RunnerManager reports misconfigured.
+        $keep = BooleanSetting::tryFrom($config['keep_vm'] ?? true)
+            ?? throw new InvalidArgumentException('The firecracker runner key [keep_vm] must be true or false.');
+
+        return new FirecrackerRunner($config, $keep);
+    }
+}
+```
+
+Read each boolean key with `CodeMode\BooleanSetting::tryFrom()`. It returns `true` for `true`, `1`, `"1"`, and `"true"`, `false` for `false`, `0`, `"0"`, and `"false"`, and `null` for any other value, which is a bad value. Laravel's `env()` gives the string `"0"` for a line `X=0`, not `false`.
+
+## 4. Declare Composer discovery metadata
+
+Register your driver name and optional `vendor/bin` setup/daemon scripts under `extra.laravel` in `composer.json`:
+
+```json title="composer.json"
+{
+    "bin": [
+        "bin/firecracker-setup",
+        "bin/firecracker-serve"
+    ],
+    "extra": {
+        "laravel": {
+            "codemode-runners": {
+                "firecracker": "Acme\\Firecracker\\FirecrackerRunnerFactory"
+            },
+            "codemode-install": {
+                "firecracker": "firecracker-setup"
+            },
+            "codemode-start": {
+                "firecracker": "firecracker-serve"
+            }
+        }
+    }
+}
+```
+
+- **`codemode-runners`:** lets users activate your driver immediately with `CODEMODE_RUNNER=firecracker` (no config block required unless custom options are needed). Packages listed in `dont-discover` are skipped; reserved built-in driver names cannot be overridden via Composer metadata, and duplicate third-party names fail closed with `misconfigured`.
+- **`codemode-install` (optional):** `php artisan codemode:install firecracker` runs `vendor/bin/firecracker-setup` (forwarding arguments after `--`) and writes `CODEMODE_RUNNER=firecracker` to `.env`.
+- **`codemode-start` (optional):** `php artisan codemode:start` runs `vendor/bin/firecracker-serve` in the foreground (with `ext-pcntl` it replaces the Artisan process), passing `CODEMODE_RUNNER_NAME` and JSON-encoded `CODEMODE_RUNNER_CONFIG` in the environment so your daemon works with `config:cache`.
+
+### Registering an inline app driver
+
+Applications can also register custom drivers in `AppServiceProvider::boot()` via `Runner::extend()`, which takes precedence over package drivers:
+
+```php
+use CodeMode\Laravel\Facades\Runner;
+
+Runner::extend('custom', fn (array $config, $app) => new CustomRunner($config));
+```
+
+## 5. Pass the conformance suite
+
+Every conforming runner must pass all 175 shared cases in `CodeMode\Testing\ConformanceCases` (returning either the exact Node.js 26 reference JSON or `unsupported` where permitted, never a different value):
+
+```php
+use CodeMode\Testing\ConformanceCases;
+
+it('passes the code mode conformance suite', function ($case) {
+    expect($case->check(fn () => new FirecrackerRunner))->toBe([]);
+})->with(ConformanceCases::dataset());
+```
+
+Without Pest, call `ConformanceCases::failures(fn () => new FirecrackerRunner)` in PHPUnit and assert an empty array.

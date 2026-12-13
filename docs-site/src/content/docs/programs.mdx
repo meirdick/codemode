@@ -1,0 +1,184 @@
+---
+title: Programs
+description: JavaScript program forms, tool-calling conventions, supported language profile, JSON response envelope, and model repair hints.
+sidebar:
+  order: 4
+---
+
+A *program* is the JavaScript source that the model sends to `execute_code` for a single run. Every runner executes the same JavaScript profile and returns the same JSON envelope.
+
+## Complete example
+
+This program from the project demo paginates November orders, aggregates non-cancelled spend per customer, fetches the top five customer records concurrently, and returns a compact summary:
+
+```js title="demo/resources/codemode/biggest-customers.js"
+const orders = [];
+let cursor;
+do {
+  const page = await tools.list_orders({
+    placed_from: "2026-11-01",
+    placed_to: "2026-11-30",
+    limit: 50,
+    cursor,
+  });
+  orders.push(...page.data.filter((o) => o.status !== "cancelled"));
+  cursor = page.next_cursor ?? undefined;
+} while (cursor);
+
+const byCustomer = new Map();
+for (const o of orders) {
+  const c = byCustomer.get(o.customer_id) ?? { orders: 0, cents: 0 };
+  c.orders += 1;
+  c.cents += o.total_cents;
+  byCustomer.set(o.customer_id, c);
+}
+
+const top = [...byCustomer.entries()]
+  .sort((a, b) => b[1].cents - a[1].cents)
+  .slice(0, 5);
+const customers = await Promise.all(
+  top.map(([id]) => tools.get_customer({ customer_id: id })),
+);
+
+return top.map(([id, c], i) => ({
+  name: customers[i].name,
+  email: customers[i].email,
+  orders: c.orders,
+  total_spend: c.cents / 100,
+}));
+```
+
+Six tool calls execute on the server, and only the 493-byte envelope returns to the model:
+
+```json
+{"ok":true,"result":[{"name":"Keiko Jansen","email":"keiko.jansen@example.net","orders":4,"total_spend":891.81},{"name":"Farah Moreau","email":"farah.moreau@example.com","orders":1,"total_spend":641.95},{"name":"Carlos Evans","email":"carlos.evans@example.com","orders":2,"total_spend":613.93},{"name":"Uma Ito","email":"uma.ito@example.org","orders":2,"total_spend":511.96},{"name":"Amir Kowalski","email":"amir.kowalski@example.net","orders":1,"total_spend":442.78}],"logs":[],"toolCalls":6}
+```
+
+## Program structure
+
+Programs run in strict mode (`"use strict"`). Top-level `this` is `undefined`, sloppy syntax (`with`, legacy octals, `delete name`, duplicate parameters) fails with `syntax`, and assigning to an undeclared variable throws a catchable `ReferenceError`.
+
+Two source forms are accepted:
+
+1. **Async function body (standard):** write statements directly at the top level using `await` and end with `return <answer>;`. The returned value must serialize to JSON.
+2. **Zero-argument async wrapper:** a single `async () => { ... }` or `async function () { ... }` expression (optionally wrapped in one pair of parentheses and a trailing semicolon). The runner invokes and awaits it automatically.
+
+Before execution, the host strips one outer Markdown code fence (` ```js `, ` ```javascript `, ` ```ts `, or bare ` ``` `) and adjusts reported error line numbers to match the original input.
+
+## Calling tools {#calling-tools}
+
+Callable tools live on a frozen, null-prototype global object named `tools`. Every method is asynchronous and accepts either no arguments or one plain object:
+
+```js
+const order = await tools.get_order({ order_id: 7 });
+const ping = await tools.health_check(); // treated as {}
+```
+
+- **Plain object arguments only:** passing a primitive, array, `null`, `Date`, or `Map` throws a catchable `TypeError` (`tools.<name>() takes one object, got <kind>`) before reaching the bridge and does not increment `toolCalls`.
+- **Omit optional fields:** leave out unused optional fields instead of passing `null`.
+- **Unknown tools:** calling an undefined property on `tools` throws a catchable `TypeError` without calling the bridge.
+- **Error handling:** failed tool calls reject with an `Error` carrying the tool's message. Catch rejections when the program can recover; completed tool calls are never rolled back.
+- **Concurrent waves:** group independent calls in `Promise.all([...])`. The runner dispatches them to the host bridge in call order and resolves each wave deterministically.
+
+### Identifier mapping
+
+Host tool names map to JavaScript identifiers on `tools` using deterministic rules:
+
+1. Every character outside `A-Z`, `a-z`, `0-9`, `_`, and `$` becomes `_` (`get-order` becomes `get_order`).
+2. Empty names or names starting with a digit gain a leading `_`.
+3. JavaScript reserved words and `__proto__` gain a trailing `_`.
+4. If two tools collide, a tool whose host name was already a valid identifier keeps it; colliding mapped names receive `_2`, `_3`, and so on across the catalog.
+
+The `execute_code` tool description shows the final names in the TypeScript signatures. A tool whose signature does not fit in the description is listed by name only.
+
+## JavaScript profile (version 1)
+
+The *profile* defines the JavaScript features guaranteed across every runner. Any construct outside the profile either matches the Node.js 26 reference output identically or terminates the run immediately with a non-catchable `unsupported` error.
+
+### Supported features
+
+- **Declarations and functions:** `const`, `let`, `var`, functions, arrow functions, closures, default parameters, rest parameters.
+- **Async primitives:** `async`, `await`, `Promise` (`all`, `allSettled`, `race`, `any`, `resolve`, `reject`), `.then()`, `.catch()`, `.finally()`.
+- **Control flow:** `if`/`else`, `switch`, `for`, `for...of`, `for...in`, `while`, `do...while`, labeled `break` and `continue`, `try`/`catch`/`finally`, `return`, `throw`.
+- **Operators and syntax:** arithmetic, comparison, logical, `??`, `?.`, spread (`...`), destructuring (arrays, objects, defaults, rest), template literals, regular expressions.
+- **Standard built-ins:** `Array`, `Object`, `String`, `Number`, `Boolean`, `Math`, `JSON`, `Map`, `Set`, `Date` (ISO 8601 and RFC 2822 dates in UTC), `RegExp`, `Error` and standard subclasses, `Promise`, `parseInt`, `parseFloat`, `isNaN`, `isFinite`, `structuredClone`, `globalThis`, `Intl.DateTimeFormat`, and `console` (`log`, `info`, `debug`, `warn`, `error`).
+
+### Outside the profile or blocked
+
+- **Excluded language features:** `class`, generators, `yield`, `for await`, async iterators, getters/setters, `Symbol`, `Proxy`, `Reflect`, `WeakMap`, `WeakSet`, `WeakRef`, tagged templates, `BigInt`, and typed arrays.
+- **Modules and dynamic code:** `import`, `export`, `import()`, `import.meta`, `require`, `eval`, and `new Function(...)` always end the run with `unsupported`.
+- **Absent I/O and host globals:** accessing any of these globals (even via `typeof`) ends the run with `unsupported`: `fetch`, `setTimeout`, `setInterval`, `setImmediate`, `clearTimeout`, `clearInterval`, `queueMicrotask`, `process`, `require`, `module`, `Buffer`, `crypto`, `performance`, `Temporal`, `navigator`, `scheduler`, `URL`, `URLSearchParams`, `TextEncoder`, `TextDecoder`, `atob`, `btoa`, `AbortController`, `AbortSignal`, `Request`, `Response`, `Headers`, `WebSocket`, `WebAssembly`, `SharedArrayBuffer`, `Atomics`, `eval`, `Deno`, `Bun`.
+
+### Determinism: clock, random seed, and locales
+
+- **UTC time zone:** local-time `Date` methods and the default `Intl` time zone use UTC. Another IANA time zone gives the Node.js text or `unsupported`.
+- **Pinned clock:** `Date.now()` and `new Date()` return a single timestamp (`Carbon::now()`) frozen for the entire run, even across `await` boundaries.
+- **Seeded `Math.random()`:** driven by a deterministic 32-bit xorshift seed chosen per run (pinned to `1` during `freezeTime()` / `travelTo()` tests).
+- **English locales:** `Intl` and `toLocale*` methods accept `en-US` (default), `en-GB`, `en-CA`, and `en`. Other locales fail with `unsupported` so engine ICU differences never produce divergent outputs.
+
+### On the interpreter runner
+
+The default runner gives the same values as the other runners, but it answers `unsupported` or `limit` in more places. It is tested on PHP 8.2 to 8.6.
+
+- **Compact numbers:** `toLocaleString` with `notation: "compact"` needs PHP 8.5 or later with the `intl` extension. On PHP 8.2 to 8.4, or without `intl`, it fails with `unsupported`.
+- **Text without `intl`:** `localeCompare()` with the `usage` or `collation` option or on text outside printable ASCII, and `normalize()` of text outside ASCII, fail with `unsupported`.
+- **Regular expressions:** the `v` flag fails with `unsupported`. Each match has a memory cap, and a long subject is searched in windows of start positions, so some patterns on very long text are slower than in Node.js or end with `limit`.
+- **Call depth:** about 1100 nested calls. A chain of more than about 1100 iterator helpers throws the same `RangeError: Maximum call stack size exceeded`.
+- **Memory:** a run can end with `limit` below `max_memory_bytes` when PHP's `memory_limit` is small. See [Limits and troubleshooting](/limits/).
+
+## Response format {#the-answer}
+
+The model receives a single JSON string (marked `isError: true` on failure in `laravel/mcp`).
+
+### Successful runs (`"ok": true`)
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `ok` | `true` | Program finished without an uncaught error or limit breach. |
+| `result` | JSON value | Exact JSON serialization of the program's `return` value (`null` when nothing was returned). |
+| `logs` | `string[]` | Lines captured from `console.log`, `info`, `debug`, `warn`, and `error`. |
+| `toolCalls` | `int` | Calls that reached the host bridge (including calls rejected by schema or approval checks). |
+| `note` | `string` (optional) | Present when the program returned `undefined` (`The program returned no value. End it with return <answer>.`) or when a diagnostic hint applies. |
+
+### Failed runs (`"ok": false`)
+
+```json
+{"ok":false,"error":{"type":"runtime","message":"TypeError: Cannot read properties of undefined (reading 'city')","line":2},"logs":[],"toolCalls":0}
+```
+
+| `error.type` | Extra fields | Meaning |
+| --- | --- | --- |
+| `syntax` | `message`, `line`, `logs` | Parse failure, sloppy-mode syntax, or missing/non-string `code` argument. |
+| `unsupported` | `message`, `line`, `logs` | Construct, global, date format, or locale outside the profile. Non-catchable. |
+| `runtime` | `message`, `line`, `logs` | Uncaught JavaScript exception, unhandled non-tool promise rejection, or non-JSON return value. |
+| `tool` | `message`, `line`, `logs` | Uncaught tool rejection. |
+| `limit` | `message`, `line`, `logs` | Time, memory, step, tool-call, depth, source-size, or output-size cap exceeded. Non-catchable. |
+| `unavailable` | `reason`, `message` | Runner fault (`not_installed`, `misconfigured`, `unreachable`, `auth`, `capacity`, `lost`). |
+| `host` | `message` | Unexpected exception in host code outside the tool (details go to `report()`, never the model). |
+| `aborted` | `message` | Run stopped via `RunAborted`. |
+
+## Diagnostic hints {#hints}
+
+When `codemode.hints` is `true` (default), the host scans the source and bridge history to append concise repair instructions (up to the 4,096-byte message cap) without ever altering values.
+
+### Hints on successful runs (in `note`)
+
+| Hint | Trigger | Guidance added |
+| --- | --- | --- |
+| Function never called / result dropped | Program returned `undefined` after defining or calling an async function without `return await` | Tells the model to end with `return await <name>();`. |
+| Pending promise | Assigned `tools.<x>()` without `await` and read a property on the promise | `The program reads the result of tools.<x>() without await. Write await tools.<x>(...).` |
+| Unknown keys | Passed an argument key not declared in an open `laravel/mcp` schema | Lists the unrecognized keys alongside the tool's valid argument names. |
+| Unexpected `null` | Returned `null` (or top-level `null` entry) when no tool output contained `null` | Prints the actual keys/types returned by the last 3 tools so the model stops guessing field names. |
+| Whole tool result | Returned an unmodified tool payload larger than 2,048 bytes | Reminds the model to extract or aggregate only the fields needed for the answer. |
+
+### Hints on program errors (appended to `error.message`)
+
+- **Unknown tool:** suggests up to 3 similar tool names in scope, or directs the model to `execute_tools` if the tool lives outside `CodeMode::class`.
+- **Unknown argument keys:** names invalid argument keys and valid schema keys.
+- **Unawaited promise or result shape:** on `TypeError` property/iteration failures, describes the actual shape and keys of the last tool response (for example, `an object with keys data, next_cursor`).
+- **Null optional argument:** `Leave out an optional argument instead of passing null.`
+- **TypeScript annotations:** `Write plain JavaScript, not TypeScript.`
+- **Unhandled rejection:** `Await each tool call or add .catch() to it.`
+- **Completed mutations warning:** `These tool calls ran: create_refund (1). Do not repeat calls that change data.` (the second sentence is omitted when every tool in scope is marked read-only).
+
+Disable hints anytime by setting `'hints' => false` in `config/codemode.php`. See [Configuration](/configuration/).

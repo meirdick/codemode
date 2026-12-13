@@ -1,0 +1,134 @@
+---
+title: laravel/ai agents
+description: Wrap laravel/ai tools, sub-agents, and MCP tools inside CodeMode so agents execute multi-step programs between model turns.
+sidebar:
+  label: AI agents
+  order: 3
+---
+
+## Quick start
+
+Return a `CodeMode\Ai\CodeMode` instance from your agent's `tools()` method and add `#[MaxSteps(5)]` so the model has turns to recover if a program fails:
+
+```php
+<?php
+
+namespace App\Ai\Agents;
+
+use App\Ai\Tools\GetCustomer;
+use App\Ai\Tools\GetOrder;
+use App\Ai\Tools\ListOrderItems;
+use App\Ai\Tools\ListOrders;
+use CodeMode\Ai\CodeMode;
+use CodeMode\Laravel\Facades\Runner;
+use Laravel\Ai\Attributes\MaxSteps;
+use Laravel\Ai\Contracts\Agent;
+use Laravel\Ai\Contracts\HasTools;
+use Laravel\Ai\Promptable;
+
+#[MaxSteps(5)]
+class ShopAgent implements Agent, HasTools
+{
+    use Promptable;
+
+    public function instructions(): string
+    {
+        return 'Answer questions about shop orders. Monetary amounts are integer cents.';
+    }
+
+    public function tools(): iterable
+    {
+        $tools = [
+            new ListOrders,
+            new GetOrder,
+            new ListOrderItems,
+            new GetCustomer,
+        ];
+
+        // Fall back to direct tools when CODEMODE_ENABLED=false (or 0).
+        return Runner::enabled() ? [new CodeMode(tools: $tools)] : $tools;
+    }
+}
+```
+
+The model sees one ordinary tool named `execute_code` and writes a JavaScript program that orchestrates the four wrapped tools inside your Laravel app.
+
+## Constructor parameters
+
+```php
+new CodeMode(iterable $tools = [], iterable $direct = [])
+```
+
+| Parameter | Description |
+| --- | --- |
+| `tools` | Tools callable inside a program. Accepts any `Laravel\Ai\Contracts\Tool`, `Agent` (wrapped as `AgentTool`), `laravel/mcp` server tool, or MCP client tool. |
+| `direct` | Tools from `tools` that you also expose directly in the agent's `tools()` array outside `CodeMode`. Updates the `execute_code` description so the model knows those tools can also be called directly. |
+
+Example exposing `GetOrder` both directly and inside `CodeMode`:
+
+```php
+$direct = [new GetOrder];
+
+return [
+    new CodeMode(tools: [new GetOrder, new ListOrders], direct: $direct),
+    ...$direct,
+];
+```
+
+### Tool naming
+
+Each tool's `laravel/ai` name is converted to a valid JavaScript identifier by replacing non-identifier characters with `_` (`order-totals` becomes `tools.order_totals`). A `laravel/ai` tool without a custom `name()` method uses its class basename; implement `public function name(): string` (for example `'list_orders'`) for clean `snake_case` names. See [Programs](/programs/#calling-tools).
+
+### Unsupported wrapper entries
+
+`new CodeMode(...)` throws an `InvalidArgumentException` if `tools` contains:
+
+- **Provider tools** (`WebSearch`, `FileSearch`, `CodeExecution`): the model provider executes these remotely, so a local program cannot invoke them. Place them alongside `CodeMode` in `tools()`.
+- **`ToolSearch`**: place it alongside `CodeMode` in `tools()`.
+- **Non-tool values** or **duplicate tool names**.
+
+## Step budget (`#[MaxSteps]`)
+
+`laravel/ai` calculates an agent's default step budget from the number of top-level entries in `tools()`. When `CodeMode` is the only entry, `laravel/ai` 1.6 grants just 2 steps (one tool call plus one final answer), leaving zero retries if a program throws an error. Add `#[MaxSteps(5)]` to agents whose primary tool is `CodeMode`.
+
+## Call execution and validation
+
+Programs have no network, filesystem, timers, or PHP access; they can only call the entries passed to `CodeMode(tools: [...])`. Every call runs through these checks in order:
+
+1. **Allowlist check:** rejects any tool name not present in this `CodeMode` instance.
+2. **Closed JSON Schema check:** validates arguments against the exact `ObjectSchema` that `laravel/ai` builds for providers. Every object is closed (`additionalProperties: false` at all depths), so undeclared argument keys fail immediately even without `#[Strict]`.
+3. **Approval check:** queries `shouldRequestApproval()` on `Approvable` tools with the resolved arguments (see below).
+4. **Tool execution and events:** invokes the tool and dispatches `InvokingTool`, `ToolInvoked`, and `ToolFailed` under the active agent invocation.
+5. **Exception mapping:** `ValidationException` rejects the JS promise with its validation messages; other tool exceptions report via `report()` and reject the JS promise with their message.
+6. **Result decoding:** parses tool return strings starting with `{` or `[` as JSON when valid; keeps all other text (including `"42"` and `"true"`) as strings. MCP client tools prefer `structuredContent`, join text blocks with `\n`, and reject image, audio, or resource blocks.
+
+## Human approvals (`Approvable`)
+
+Programs cannot pause mid-execution. If an `Approvable` tool returns an `Approval` request from `shouldRequestApproval()`, the bridge fails that call with a catchable error:
+
+```text
+tools.<name> needs approval. Call it directly, not from a program.
+```
+
+If an approval-gated tool should remain usable when approval is required, expose it outside `CodeMode` as well and pass it in `direct: [...]` so the model knows it can call the tool directly.
+
+## Disabling code mode
+
+`laravel/ai` provides no hook for a tool to remove itself from `tools()`. If `CodeMode` remains in `tools()` when `CODEMODE_ENABLED` is `false` or `0`, its description and `handle()` return `Code mode is off on this server.`
+
+To expose your underlying tools directly when code mode is disabled, branch on `Runner::enabled()` in `tools()` as shown in Quick start. Always call `Runner::enabled()` instead of `config('codemode.enabled')`: a blank `.env` entry (`CODEMODE_ENABLED=`) yields `""` in `config()`, which `Runner::enabled()` normalizes back to `true`, and `CODEMODE_ENABLED=0` yields the string `"0"`, which `Runner::enabled()` reads as off. A value such as `yes` counts as on in `Runner::enabled()`, and each run then fails with `misconfigured` so that the log names the key.
+
+## Events
+
+- `CodeMode\Laravel\Events\ProgramExecuted` dispatches after each run that gives a result or a program error (including source-size limit rejections, but not runner faults, host faults, stops, or a missing `code` argument) with `$runner`, `$source`, `$result`, `$toolNames`, `$droppedNulls`, `$invocationId`, and `$toolInvocationId`.
+- `CodeMode\Laravel\Events\RunnerFailed` dispatches on runner faults.
+- Standard `laravel/ai` tool events (`InvokingTool`, `ToolInvoked`, `ToolFailed`) fire for `execute_code` and for each nested tool call. Because `CodeMode` learns the active `Agent` instance from `InvokingTool`, calling `Event::fake()` across all events suppresses nested `laravel/ai` tool events; pass specific event classes to `Event::fake([...])` in tests.
+
+## PHP 8.3 and the `sync` queue driver
+
+PHP 8.3 cannot switch fibers inside an object destructor (`__destruct`). Laravel's `sync` queue driver executes dispatched jobs inside `PendingDispatch::__destruct()`, so running a queued agent with an `await` program on PHP 8.3 with the default interpreter runner fails with `misconfigured`. Upgrade to PHP 8.4+, run a real queue worker (`database`, `redis`, `sqs`), or switch `CODEMODE_RUNNER` to `process`, `workerd`, or `cloudflare`.
+
+## Next steps
+
+- [Programs](/programs/): JavaScript syntax, response JSON, and error hints.
+- [Testing](/testing/): test agents with `Agent::fake()` and `Runner::fake()`.

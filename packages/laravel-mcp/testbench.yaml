@@ -1,0 +1,6 @@
+laravel: '@testbench'
+
+providers:
+  - Laravel\Mcp\Server\McpServiceProvider
+  - CodeMode\Laravel\CodeModeServiceProvider
+  - Workbench\App\Providers\WorkbenchServiceProvider

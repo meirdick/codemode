@@ -1,0 +1,126 @@
+---
+title: Testing
+description: Test laravel/mcp servers and laravel/ai agents using Runner::fake(), deterministic clocks, and event assertions.
+sidebar:
+  order: 10
+---
+
+## Faking the runner (`Runner::fake()`)
+
+`CodeMode\Laravel\Facades\Runner` fronts `RunnerManager`. Calling `Runner::fake()` swaps every runner driver with an in-memory `FakeRunner` that records executed programs while keeping config validation and host bridge checks intact:
+
+```php
+use CodeMode\Contracts\ToolBridge;
+use CodeMode\Laravel\Facades\Runner;
+
+$runner = Runner::fake(['total' => 3]);
+```
+
+`Runner::fake()` accepts three kinds of stub responses:
+
+| Stub argument | Behavior |
+| --- | --- |
+| Plain JSON-serializable value (`['total' => 3]`, `42`, `null`) | Succeeds with that value serialized into `result`. |
+| `CodeMode\RunResult` instance | Returns the exact `RunResult` (useful for testing `runtime`, `limit`, or `unsupported` errors). |
+| `Closure(string $source, ToolBridge $bridge)` | Executes the closure. A returned value becomes a successful run; a returned `RunResult` is used as is. |
+
+Inside a fake closure, calling `$bridge->call('get_order', ['order_id' => 7])` exercises the real `HostBridge` pipeline (allowlist, JSON Schema validation, approvals, and real tool execution). Uncaught `ToolCallFailed` exceptions become `"type": "tool"` responses just like on a live runner.
+
+### Assertions
+
+```php
+$runner->assertRan('return 1;');
+$runner->assertRan(fn (string $source, ToolBridge $bridge) => str_contains($source, 'get_order'));
+$runner->assertRanTimes(1);
+$runner->assertNothingRan();
+```
+
+`assertRan()` inspects normalized source after any outer Markdown code fence is stripped. You can also read `$runner->sources()`, `$runner->runs()`, and `$runner->count()`.
+
+## Testing a `laravel/mcp` server
+
+```php
+use App\Mcp\Servers\ShopServer;
+use CodeMode\Contracts\ToolBridge;
+use CodeMode\Laravel\Facades\Runner;
+use CodeMode\Mcp\Tools\ExecuteCode;
+
+it('executes a program via execute_code', function () {
+    $runner = Runner::fake(['total' => 3]);
+
+    ShopServer::tool(ExecuteCode::class, ['code' => 'return 1;'])
+        ->assertOk();
+
+    $runner->assertRan('return 1;');
+});
+
+it('dispatches real catalog tools through the bridge', function () {
+    Runner::fake(fn (string $source, ToolBridge $bridge) => $bridge->call('get_order', ['order_id' => 7]));
+
+    ShopServer::tool(ExecuteCode::class, ['code' => 'return await tools.get_order({ order_id: 7 });'])
+        ->assertOk();
+});
+```
+
+## Testing a `laravel/ai` agent
+
+Combine `Agent::fake()` (to script model turns) with `Runner::fake()` (or let the default interpreter run real JavaScript):
+
+```php
+<?php
+
+namespace Tests\Feature;
+
+use App\Ai\Agents\ShopAgent;
+use CodeMode\Laravel\Facades\Runner;
+use Laravel\Ai\Responses\Data\ToolCall;
+use Tests\TestCase;
+
+class ShopAgentTest extends TestCase
+{
+    public function test_agent_executes_code_mode_program(): void
+    {
+        $runner = Runner::fake(['total' => 3]);
+
+        ShopAgent::fake([
+            new ToolCall('call_1', 'execute_code', ['code' => 'return { total: 3 };']),
+            'The total is 3.',
+        ]);
+
+        $response = (new ShopAgent)->prompt('What is the total?');
+
+        $this->assertSame(
+            '{"ok":true,"result":{"total":3},"logs":[],"toolCalls":0}',
+            $response->toolResults->sole()->result,
+        );
+        $runner->assertRan('return { total: 3 };');
+    }
+}
+```
+
+## Simulating runner faults
+
+Throw `RunnerUnavailable` from a fake closure to verify how your application handles an outage or misconfiguration:
+
+```php
+use CodeMode\Exceptions\RunnerUnavailable;
+use CodeMode\RunnerFault;
+
+Runner::fake(function () {
+    throw new RunnerUnavailable('workerd', RunnerFault::Unreachable, 'Sidecar connection refused');
+});
+```
+
+The model receives `"type": "unavailable"` with `"reason": "unreachable"`, `RunnerFailed` dispatches, and the exception is reported.
+
+## Running real programs with deterministic time
+
+Omit `Runner::fake()` to execute real JavaScript against your real tools on the configured runner (`interpreter` by default). When a test freezes or shifts time with `$this->freezeTime()` or `$this->travelTo()`, code mode automatically pins `Date.now()` / `new Date()` to `Carbon::now()` and sets the `Math.random()` seed to `1`, making every run reproducible.
+
+## Testing events
+
+Assert `CodeMode\Laravel\Events\ProgramExecuted` and `CodeMode\Laravel\Events\RunnerFailed` with `Event::fake([ProgramExecuted::class, RunnerFailed::class])`.
+
+<Aside type="caution">
+  In `laravel/ai`, calling `Event::fake()` with no arguments intercepts the `InvokingTool` listener that links `CodeMode` to the active `Agent`, preventing nested `InvokingTool` / `ToolInvoked` events from firing. Always scope `Event::fake([...])` to the specific event classes under test.
+</Aside>

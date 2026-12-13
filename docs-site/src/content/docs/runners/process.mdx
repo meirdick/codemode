@@ -1,0 +1,157 @@
+---
+title: Process runner
+description: Run each program in the codemode-engine binary, one child process per run with a seccomp filter and resource limits, on Linux x86_64.
+sidebar:
+  label: Process
+  order: 2
+---
+
+The `process` runner (`codemode/runner-process`) executes every program in a new child process of your PHP app: the Rust engine `codemode-engine` (QuickJS-ng inside). The engine has no file, network, process, or clock code that JavaScript can reach. Before the program runs, it applies a Linux seccomp filter and resource limits, and it refuses to run without them. Tool calls travel to your app as JSON lines over the child's stdin and stdout and execute inside your Laravel process.
+
+<Aside type="caution" title="A process boundary, not a VM or container">
+  The engine runs as the same OS user as PHP, on the host kernel, with no namespaces. The seccomp filter blocks file, network, process, and signal system calls, but a kernel bug that the allowed system calls reach is a way out. Use a VM or the [Cloudflare runner](/runners/cloudflare/) for hostile code.
+</Aside>
+
+## When to choose the process runner
+
+- **No sidecar to supervise:** each run starts and ends its own process, so there is nothing for Supervisor or systemd to keep alive and no socket to configure.
+- **Runs never block each other:** each run has its own process, CPU limit, and memory limit. A busy loop in one program does not delay another.
+- **Data stays on your host:** tool results never leave your server (see [Data and privacy](/privacy/)).
+- **Memory cap from your config:** the engine enforces `limits.max_memory_bytes`, unlike the fixed 128 MB of the `workerd` and `cloudflare` runners.
+
+Skip this runner on macOS, Windows, Linux aarch64, or a host that disables `proc_open`. Use the [interpreter runner](/runners/interpreter/) or the [Cloudflare runner](/runners/cloudflare/) there.
+
+## Requirements and platforms
+
+- PHP 8.2+ with `ext-ctype`.
+- `ext-curl` for the engine download (not needed with `--from`).
+- `ext-pcntl` (optional): lets the install script remove its temporary file when `Ctrl-C`, `SIGTERM`, or `SIGHUP` stops it.
+- `ext-posix` (optional): lets the runner check the owner of a configured working directory.
+
+| Platform | Process runner | Notes |
+| --- | --- | --- |
+| Linux x86_64 (server, VM, container) | Yes | The install script downloads the static musl build, which runs on any Linux x86_64 C library. seccomp needs no root and no user namespace. |
+| Linux aarch64 (arm64) | No build | The runner gives `misconfigured` unless `binary` names an engine that you built yourself. The seccomp filter is not yet tested on a real ARM machine. |
+| Linux on another CPU | No build | Same as aarch64. |
+| macOS, Windows | No | The engine sandbox is a Linux seccomp filter. The runner gives `misconfigured` on any OS other than Linux, also with `binary` set. |
+| Linux x86_64 under CPU emulation (qemu-user, for example an amd64 container on an ARM host) | No | qemu-user has no seccomp, so the engine refuses to start (`unreachable`). |
+
+On a platform with no build, the install script and the runner name the OS and CPU, for example `codemode-engine 0.1.0 has no build for macOS aarch64.`, and list the runners that work there.
+
+## Quick start
+
+```bash
+composer require codemode/runner-process
+php artisan codemode:install process
+php artisan codemode:runners
+```
+
+`codemode:install process` runs `vendor/bin/codemode-engine-install`, runs `return 1` on the engine, and writes `CODEMODE_RUNNER=process` only when that program works. If the program fails, it prints the cause and leaves `CODEMODE_RUNNER` unchanged (exit `1`).
+
+## How the engine is installed
+
+With no arguments, `vendor/bin/codemode-engine-install` downloads the engine of the installed package version from the GitHub release of [meirdick/codemode](https://github.com/meirdick/codemode) and writes it to `vendor/codemode/runner-process/bin/codemode-engine`, where the runner looks by default:
+
+- **Pinned checksum:** the script takes only a file whose SHA-256 is listed in the package source (`src/EngineChecksums.php`), checked before the file gets an execute bit or its final name. A changed release asset or mirror cannot replace the engine.
+- **Version check:** it runs `<file> --version` with an empty environment and checks the engine version and protocol `2` before it renames the file into place.
+- **Safe download:** https only for the release URL and every redirect (at most 5), a 10-second connect timeout, a 120-second total timeout, and a 16 MiB size limit. After any failure, no partial file stays.
+- **No repeated download:** when the target already holds the engine of this version, the script downloads nothing.
+
+### Install options
+
+Pass script arguments after `--`:
+
+```bash
+php artisan codemode:install process -- --from=/path/to/codemode-engine-x86_64-linux-musl
+```
+
+| Option / Variable | Purpose |
+| --- | --- |
+| `--from=<path>` | Installs a local file instead of downloading (for example, a release asset that you copied to an offline host). Its SHA-256 must still be in the pinned list. Needs no `ext-curl`. |
+| `--url=<base url>` | Downloads `<base url>/<asset name>` instead of the GitHub release, for example from a mirror. The base holds the asset file directly (`https://mirror.example/engine-v0.1.0` for `https://mirror.example/engine-v0.1.0/codemode-engine-x86_64-linux-musl`), not the root of the releases. `http` or `https`. |
+| `CODEMODE_ENGINE_URL` | Same as `--url`. `--url` wins. A `CODEMODE_ENGINE_URL` line in your `.env` also reaches the script, but not while the config is cached (Laravel then does not read `.env`). |
+| `--to=<path>` | Writes the engine to another path. `codemode:install` then writes `CODEMODE_PROCESS_BINARY=<absolute path>` to `.env`. A relative `--to` path is taken from the app root. |
+
+If you already set `CODEMODE_PROCESS_BINARY` and pass no arguments, `codemode:install process` runs no script and does not change that file (it can be your own build). It only runs `return 1` on it, writes `CODEMODE_RUNNER=process` when that works, and prints the `-- --to=<path>` command that installs the engine of this version there. With `-- --from=<file>` or `-- --url=<base url>` and no `--to`, it runs the script and installs the engine at the `CODEMODE_PROCESS_BINARY` path.
+
+<Aside type="note" title="Your own engine build">
+  A build from source on your machine usually has another SHA-256 than the release, so the install script refuses it. Set the `binary` key (`CODEMODE_PROCESS_BINARY`) to its absolute path instead.
+</Aside>
+
+## Run the install in each deploy
+
+The engine is a file in `vendor/`. A `composer install` in a new folder, a package upgrade, or a deploy with a new `vendor/` removes it or keeps the engine of the old version, while `CODEMODE_RUNNER=process` stays. Each run then fails with `not_installed`, and `execute_code` answers "The code runner is not installed on this server."
+
+Add the install to your deploy script, after `composer install`:
+
+```bash
+composer install --no-dev --optimize-autoloader
+php artisan codemode:install process --no-interaction
+```
+
+It downloads nothing when the engine of this version is already in place. An engine installed with `--to` outside `vendor/` survives a new `vendor/`. After an upgrade of `codemode/runner-process`, run `php artisan codemode:install process --no-interaction -- --to=<path>` to install the engine of the new version there.
+
+## Configuration
+
+```php title="config/codemode.php"
+'process' => [
+    'driver' => 'process',
+    'binary' => env('CODEMODE_PROCESS_BINARY'), // blank: the installed engine
+    'start_timeout_ms' => 2000,
+],
+```
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `driver` | `'process'` | Must be `'process'`. |
+| `binary` | `vendor/codemode/runner-process/bin/codemode-engine` | Absolute path of the engine (`CODEMODE_PROCESS_BINARY`). A relative path fails closed with `RunnerUnavailable(misconfigured)`, because it names another file in each working directory (Artisan runs in the app root, a web request in `public/`). |
+| `start_timeout_ms` | `2000` (published config) | Time from spawn until the engine reports `ready`. Without the key, the runner uses `5000`. Past it: `RunnerUnavailable(unreachable)`, retried once after 20 to 50 ms. |
+
+Any other key in the block fails closed.
+
+## What the engine sandbox enforces
+
+Before the engine reports `ready`, and so before your program runs:
+
+- **Clean start:** the host starts the engine with an argument array (no shell), an empty environment, and a new private working directory for each run.
+- **No core dump:** `RLIMIT_CORE` `0` and `PR_SET_DUMPABLE` `0` from the first line, so no core file holds tool results, and other processes of the same user cannot `ptrace` the engine or read its memory.
+- **Closed file descriptors:** every descriptor above `stderr` is closed.
+- **Resource limits:** 3 open files, no new processes, a CPU-time limit (the timeout rounded up, plus 1 second), and an address-space limit of 2 x `max_memory_bytes` + 256 MiB.
+- **seccomp filter** with `no_new_privs`, for every thread. It allows reading `stdin`, writing `stdout` and `stderr`, memory calls without executable mappings, clocks, `getrandom`, and exit. Every other system call fails with `EPERM`: no `open`, `socket`, `execve`, `clone`, or `fork`, and no signal to another process.
+- **Fail closed:** when a layer cannot be applied, the engine exits before `ready`. The host also refuses an engine whose `ready` message does not name the `seccomp` layer (`misconfigured`).
+
+### What it does not protect against
+
+- **Kernel bugs:** the engine shares the host kernel. A kernel bug reachable through the allowed system calls is a way out.
+- **QuickJS memory bugs:** QuickJS-ng is C code. A memory bug can give an attacker code inside the engine process. That code can only do what the filter allows: read the memory of this run (its tool results), write to `stdout` and `stderr`, and use CPU and memory up to the limits. The host treats the engine as untrusted: it checks the run token, tool-call count, output size, and line sizes again, so such code can call only the tools that the program could call.
+- **Your tools:** tools run in your PHP process with its permissions.
+
+## Runtime limits and failure behavior
+
+- **CPU and busy loops:** the engine stops the program at `limits.timeout_ms`; the error cannot be caught. Native code that does not poll is stopped by an engine watchdog 40 ms after the deadline, and the host kills the process at the deadline + 800 ms. A tool call that is running when the deadline passes is not cut.
+- **Memory:** a counting allocator in the engine enforces `limits.max_memory_bytes`. Memory outside the JavaScript heap is bounded by the address-space limit.
+- **Fixed caps:** 4 MiB for one message line in each direction, a 2 MiB JavaScript stack, and 8 KiB of kept `stderr`.
+- **Intl:** the locales `en-US`, `en-GB`, `en-CA`, and `en`, UTC, and a fixed set of time zones give the Node.js 26 text. Anything else is `unsupported`, never another value.
+
+| Cause | Fault | Fix |
+| --- | --- | --- |
+| No engine at the path | `not_installed` | `php artisan codemode:install process --no-interaction` |
+| Engine file not executable for the PHP user | `misconfigured` | `chmod 755 <path>`, or run the install again |
+| `binary` is a relative path | `misconfigured` | Set `CODEMODE_PROCESS_BINARY` to an absolute path, or remove it to use the engine in `vendor/` |
+| No build for this platform | `misconfigured` | Use the interpreter or Cloudflare runner |
+| Engine of another protocol, or `ready` without the `seccomp` layer | `misconfigured` | Run the install again |
+| No `ready` within `start_timeout_ms`, or the engine stops before `ready` (for example under qemu-user) | `unreachable` | Under qemu-user, use another runner. On a slow host, raise `start_timeout_ms` |
+| Engine stops after `ready` without hitting a limit | `lost` | None: the run is not retried, because tool calls may have run |
+
+`php artisan codemode:runners` prints the fault, the cause, and the setup step for each case. See [Limits and troubleshooting](/limits/).
+
+## Measured numbers
+
+Median wall time of `ProcessRunner::run()`, from spawn to result, over 200 runs after warm-up on one Linux x86_64 machine (PHP 8.6, glibc build of the engine), December 2026:
+
+| Program | Median | p95 |
+| --- | --- | --- |
+| `return 1` | 3.20 ms | 3.47 ms |
+| 10 sequential tool calls | 3.83 ms | 4.34 ms |
+
+Each run includes the start of a new engine process.

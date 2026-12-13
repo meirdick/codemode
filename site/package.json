@@ -1,0 +1,11 @@
+{
+  "name": "codemode-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:docs": "npm --prefix ../docs-site run build",
+    "stage": "node scripts/stage.mjs",
+    "dev": "npm run build:docs && npm run stage && ../docs-site/node_modules/.bin/wrangler dev",
+    "deploy": "npm run build:docs && npm run stage && ../docs-site/node_modules/.bin/wrangler deploy"
+  }
+}

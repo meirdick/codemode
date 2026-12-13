@@ -1,0 +1,61 @@
+---
+title: Security
+description: Capability model, host bridge validation order, runner isolation levels, secret handling, core dump prevention, and threat boundaries.
+sidebar:
+  order: 8
+---
+
+Code mode enforces security at two layers: zero ambient I/O capabilities inside the JavaScript runtime, and strict allowlist and schema validation inside your Laravel host process before any tool executes.
+
+For details on what data reaches your model provider versus staying in your app, see [Data and privacy](/privacy/).
+
+## Capability-only runtime
+
+A *capability* is an object a program can invoke only because the host explicitly passed it in. In code mode, `tools` is the sole capability:
+
+- Programs have no network (`fetch`, `WebSocket`), filesystem, child-process, timer (`setTimeout`), environment (`process.env`), dynamic code (`eval`, `new Function`), or PHP host access.
+- Accessing an absent global such as `fetch` or `process` (even via `typeof`) terminates the run immediately with a non-catchable `unsupported` error. See [Programs](/programs/) for the complete list.
+- Every run starts in a clean realm, a new engine process, or a fresh V8 isolate. Mutations to built-in prototypes or globals never carry over to subsequent runs.
+
+## Host bridge security boundary
+
+Never rely on JavaScript-side errors for authorization. The host *bridge* (`HostBridge`) in PHP is the security boundary, validating every call in this fixed sequence:
+
+1. **Tool allowlist:** confirms the requested name belongs to `definitions()` for the current request (`CodeMode::class` scope in `laravel/mcp`, or `CodeMode(tools: [...])` in `laravel/ai`). Unlisted names fail with `ToolCallFailed` before any tool code runs.
+2. **Optional null stripping:** if `fixes.null_as_absent` is enabled (off by default), drops top-level `null` values on optional non-nullable properties.
+3. **JSON Schema validation:** validates arguments using strict JSON types (`"7"` is rejected for `integer`), naming up to 5 invalid fields on failure. If a schema uses an uncheckable keyword (such as an external `$ref`), the bridge calls `report()` once per tool and run and delegates that constraint to your tool's validator.
+4. **Approval refusal:** rejects any call where `needsApproval()` returns `true`, because programs cannot pause for interactive confirmation.
+5. **Host dispatch:**
+   - **`laravel/mcp`:** dispatches through `ToolSearch::invokeTool()` as a nested `tools/call` request, re-checking `shouldRegister()` and running your tool's validation. Note that `laravel/mcp` root schemas allow extra undeclared keys unless validated inside your tool.
+   - **`laravel/ai`:** validates against `ObjectSchema` (which closes every object with `additionalProperties: false` at all depths) and dispatches with standard `InvokingTool`, `ToolInvoked`, and `ToolFailed` events.
+6. **Output check:** verifies the tool returned JSON data. A value that nests deeper than 500 levels ends the run with `limit`. Unexpected host exceptions outside tool failures abort the run, report to Laravel logs, and return a generic `"type": "host"` message with zero stack traces, file paths, or secrets.
+
+## Runner isolation comparison
+
+| Runner | Process & OS boundary | Trade-offs |
+| --- | --- | --- |
+| `interpreter` | Runs inside the Laravel PHP worker process; zero OS boundary. | Simplest setup; relies on pure-PHP capability absence and cooperative memory/step counters. |
+| `process` | New child process per run, running the Rust engine `codemode-engine` with an empty environment, no shell, and a new private working directory. Before the program runs, the engine closes every file descriptor above `stderr`, sets resource limits (3 open files, no new processes, CPU seconds, address space 2 × `max_memory_bytes` + 256 MiB), and applies a seccomp filter with `no_new_privs`: no `open`, `socket`, `execve`, `fork`, or signal to another process. It fails closed: the host refuses an engine that does not report the seccomp layer. | Linux only (x86_64 build). Not a VM or a container: the engine runs as the PHP user on the host kernel, and uses no namespaces. A QuickJS bug that gives code in the engine reaches only what the filter allows: its own memory, `stdout`/`stderr`, and the host bridge, which checks every call again. |
+| `workerd` | Separate OS process running a fresh V8 isolate per run with `globalOutbound: null` and empty `env`. With `bwrap` enabled (on by default when the host can run `bwrap` and the URL is a Unix socket), `workerd` has no network, zero Linux capabilities, and read-only system library mounts. | Upstream `workerd` is not hardened against V8 zero-days, and one CPU-bound loop blocks a shared sidecar until watchdog restart. `bwrap` is namespace isolation, not a hypervisor VM. |
+| `cloudflare` | Fresh Dynamic Worker isolate per run on Cloudflare's multi-tenant edge, completely off your servers. | Strongest compute isolation; tool results traverse an encrypted connection to your Cloudflare account during execution. |
+
+For hostile untrusted code that you must keep on-premises, isolate execution inside a dedicated virtual machine or microVM.
+
+## Secrets and token handling
+
+- **No secrets in CLI arguments or model errors:** `codemode:install` and `codemode-cloudflare-deploy` never print generated tokens to stdout, `codemode:start` passes `CODEMODE_WORKERD_TOKEN` via environment variables rather than `argv`, and runner fault responses sent to models never expose URLs, tokens, or filesystem paths.
+- **What the install and deploy commands print:** `codemode:install cloudflare` shows only the first 6 characters of the account ID and never prints the Worker URL or the token. `codemode-cloudflare-deploy` takes the account ID from `CLOUDFLARE_ACCOUNT_ID`, sends the new token to `wrangler secret put` on stdin, and prints no token, URL, account ID, account name, or email address. After a failed `wrangler` call it prints the `wrangler` output with the account table and token scopes removed, and with each account ID, email address, and `workers.dev` host replaced.
+- **Deploy guards:** the deploy script refuses (exit `2`) to write over a Worker of the same name that your env file does not hold, unless you pass `--replace`. Before it makes a new token, it checks that it can write the env file. It keeps the owner, group, and mode of the env file (a new file gets mode `600`) and writes the target of a symlinked env file.
+- **Scrubbed sidecar environment:** `codemode:start` strips all `.env`-defined application secrets (`APP_KEY`, `DB_PASSWORD`, API keys) and `CODEMODE_*` variables before launching the sidecar. `workerd` receives only `TZ`, `LANG`, and `PATH`, with file descriptors above `stderr` redirected to `/dev/null` and temporary state stored in a mode-`0700` directory cleaned up by a watchdog even on `SIGKILL`.
+- **Isolated socket directory:** inside `bwrap`, `workerd` can read and write the directory containing its Unix socket. Keep the socket in `storage/codemode/workerd.sock` (never in your project root or `storage/`).
+- **Fail-closed Worker auth:** the Cloudflare loader Worker returns HTTP `503` if `RUNNER_TOKEN` is missing or shorter than 32 characters, and HTTP `401` on unauthenticated requests to any path including `/health`.
+
+## Core dump suppression
+
+A crashed engine process memory dump can contain program source and sensitive tool outputs, and pipe handlers like `systemd-coredump` archive crash dumps automatically. `codemode:start` sets the soft core limit (`RLIMIT_CORE`) of its own process to `1` byte when PHP has the `posix` extension, and the sidecar starts `workerd` with a core limit of `1` byte. A limit of exactly `1` byte prevents Linux from writing core files or firing crash reporters. The `process` engine sets `RLIMIT_CORE` to `0` and `PR_SET_DUMPABLE` to `0` for itself on its first lines, which also blocks `ptrace` from other processes of the user. Because `interpreter` runs inside your PHP worker process, configure OS core dump limits on your PHP-FPM or Octane workers directly.
+
+## What you still own
+
+- **Tool scope selection:** a program can make up to `limits.max_tool_calls` calls (default `50`) per run to the tools in its scope. Keep destructive or high-cost mutation tools out of `CodeMode::class` / `CodeMode(tools: [...])`.
+- **Authorization and rate limiting:** validate tenant ownership inside each tool and account for up to 50 nested tool calls per `execute_code` call in your route rate limiters.
+- **External I/O timeouts:** `limits.timeout_ms` cannot preempt a blocking database query or HTTP call inside a PHP tool. Set explicit query and HTTP client timeouts inside your tools.

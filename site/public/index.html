@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2315222e'/%3E%3Crect x='3' y='9' width='10' height='4' fill='%23ffdd3c'/%3E%3C/svg%3E">
+<title>Code mode: a better way to use MCP in Laravel</title>
+<meta name="description" content="Add an execute_code tool to laravel/mcp servers and laravel/ai agents. The model writes one JavaScript program over your tools, and only the final answer returns to the model provider.">
+<style>
+  :root {
+    --paper: #f4f6f8;
+    --ink: #15222e;
+    --muted: #566676;
+    --rule: #cfd7de;
+    --panel: #e8edf1;
+    --marker: #ffdd3c;
+    --marker-ink: #15222e;
+    --heat: #a8481a;
+    --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+    --sans: ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0f1a24;
+      --ink: #e4eaf0;
+      --muted: #93a3b3;
+      --rule: #27394a;
+      --panel: #152431;
+      --heat: #f0a070;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 1.125rem;
+    line-height: 1.62;
+  }
+  .wrap {
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 5vw, 4rem);
+  }
+
+  a { color: inherit; text-decoration-thickness: 0.08em; text-underline-offset: 0.18em; }
+  a:hover { background: var(--marker); color: var(--marker-ink); text-decoration: none; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  code, pre, .name { font-family: var(--mono); }
+  code { font-size: 0.85em; }
+  p code, li code, td code, figcaption code {
+    background: var(--panel);
+    padding: 0.12em 0.34em;
+    border-radius: 3px;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    margin: 0;
+    padding: 1.2rem 1.25rem;
+    overflow-x: auto;
+    font-size: 0.88rem;
+    line-height: 1.58;
+    tab-size: 2;
+  }
+  pre code { font-size: inherit; background: none; padding: 0; }
+
+  /* Header */
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-block: 1.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .top .name { font-size: 1rem; font-weight: 700; text-decoration: none; }
+  .top nav { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; font-size: 1rem; font-family: var(--sans); }
+
+  /* Hero */
+  h1 {
+    margin: clamp(2.5rem, 7vw, 4.75rem) 0 1.25rem;
+    font-size: clamp(2.15rem, 1.25rem + 3.8vw, 3.55rem);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    font-weight: 700;
+  }
+  h1 span { display: block; }
+  .lead { max-width: 42rem; margin: 0 0 1rem; font-size: 1.25rem; line-height: 1.52; }
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    align-items: center;
+    margin: 1.5rem 0 0;
+    font-family: var(--sans);
+    font-size: 0.98rem;
+  }
+  .btn {
+    display: inline-block;
+    padding: 0.55rem 1.1rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 600;
+    border-radius: 4px;
+    text-decoration: none;
+  }
+  .btn:hover { background: var(--marker); color: var(--marker-ink); }
+
+  /* Sections */
+  h2 {
+    margin: clamp(3rem, 7vw, 4.5rem) 0 0.75rem;
+    font-size: 1.65rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  h3 { margin: 1.75rem 0 0.3rem; font-size: 1.2rem; line-height: 1.3; }
+  h3 + p { margin-top: 0.25rem; }
+  section > p, section > ul, section > ol { max-width: 42rem; }
+  section > pre {
+    max-width: 48rem;
+    margin-block: 1rem;
+    background: var(--panel);
+    border-radius: 6px;
+  }
+  ul, ol { padding-left: 1.25rem; }
+  li { margin-block: 0.4rem; }
+  li::marker { color: var(--muted); }
+  .muted { color: var(--muted); }
+
+  .status {
+    max-width: 42rem;
+    margin: 1.75rem 0 0;
+    padding: 0.9rem 1.15rem;
+    border-left: 6px solid var(--marker);
+    background: var(--panel);
+    font-size: 0.98rem;
+  }
+
+  /* Two-column benefits & quickstart cards */
+  .split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+    gap: 1.5rem 2rem;
+    margin: 1.25rem 0 1.5rem;
+  }
+  .split article {
+    border-top: 2px solid var(--rule);
+    padding-top: 0.75rem;
+  }
+  .split h3 { margin: 0 0 0.4rem; }
+  .split p { margin: 0 0 0.6rem; font-size: 1.03rem; }
+  .code-card {
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .code-card .bar {
+    padding: 0.65rem 1.1rem;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--sans);
+    font-size: 0.92rem;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .code-card .bar span { font-family: var(--mono); font-weight: 400; color: var(--muted); font-size: 0.85rem; }
+
+  /* Diagrams */
+  .diagram {
+    margin: 1.25rem 0 0;
+    padding: 1rem 1rem 0.9rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+  }
+  .diagram .tag { display: block; font-weight: 700; margin-bottom: 0.5rem; font-family: var(--sans); font-size: 1rem; }
+  .diagram .scroll { overflow-x: auto; }
+  .diagram .swipe { display: none; margin: 0 0 0.5rem; font-size: 0.92rem; color: var(--muted); font-family: var(--sans); }
+  .diagram svg { display: block; width: 100%; height: auto; min-width: 440px; font-family: var(--sans); }
+  .diagram.wide svg { min-width: 640px; }
+  .diagram.parts svg { min-width: 760px; }
+  .diagram.narrow svg { max-width: 600px; }
+  .diagram.mid svg { max-width: 830px; }
+  figcaption { margin-top: 0.75rem; max-width: 46rem; font-size: 0.98rem; color: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin: 1rem 0 0; font-size: 0.95rem; color: var(--muted); font-family: var(--sans); }
+  .legend span { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .legend i { display: inline-block; width: 1.75rem; height: 0; border-top: 1.5px solid var(--ink); }
+  .legend i.heat { border-top: 2px dashed var(--heat); }
+  .legend i.band { height: 0.55rem; border: 0; background: var(--marker); }
+
+  .life { stroke: var(--rule); stroke-width: 1.5; }
+  .head { fill: var(--panel); stroke: var(--ink); stroke-width: 1.2; }
+  .zone { fill: var(--muted); fill-opacity: 0.09; }
+  .msg { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+  .msg.back { stroke-dasharray: 5 4; }
+  .msg.heat { stroke: var(--heat); stroke-width: 1.8; }
+  .msg.on { stroke: var(--marker-ink); stroke-width: 1.6; }
+  .band { stroke: var(--marker); stroke-width: 11; }
+  .tip { fill: var(--ink); }
+  .tip.heat { fill: var(--heat); }
+  .tip.on { fill: var(--marker-ink); }
+  .t { fill: var(--ink); font-size: 12.5px; }
+  .t.m { font-family: var(--mono); font-size: 11.5px; }
+  .t.s { fill: var(--muted); font-size: 11px; }
+  .t.h { font-weight: 600; font-size: 13px; }
+  .t.heat { fill: var(--heat); }
+  .note { fill: var(--panel); stroke: var(--rule); stroke-width: 1; }
+  .box { fill: var(--panel); stroke: var(--ink); stroke-width: 1.2; }
+  .strip { fill: var(--marker); }
+
+  /* Program exchange */
+  .exchange {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 1.25rem 0 0;
+  }
+  .exchange > div { min-width: 0; background: var(--panel); }
+  .exchange .back { border-left: 6px solid var(--marker); background: var(--paper); }
+  .exchange p { margin: 0; padding: 1rem 1.25rem 0; font-size: 0.98rem; line-height: 1.45; font-family: var(--sans); font-weight: 600; }
+  .exchange .sent pre { color: var(--muted); }
+  .exchange .back pre { color: var(--ink); }
+  mark {
+    background: var(--marker);
+    color: var(--marker-ink);
+    padding: 0.12em 0;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .exchange .after { padding: 0 1.25rem 1.25rem; color: var(--muted); font-family: var(--serif); font-weight: 400; }
+
+  /* Three ways */
+  .ways {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1.5rem 2rem;
+    margin: 1.25rem 0 0;
+  }
+  .ways article { border-top: 2px solid var(--ink); padding-top: 0.75rem; }
+  .ways h3 { margin: 0; }
+  .ways p { margin: 0.5rem 0 0; font-size: 1rem; }
+  .ways .pkg { margin-top: 0.15rem; color: var(--muted); font-size: 0.92rem; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 1rem; }
+  th, td { text-align: left; vertical-align: top; padding: 0.65rem 1.25rem 0.65rem 0; }
+  th { border-bottom: 2px solid var(--ink); font-weight: 700; font-family: var(--sans); font-size: 0.95rem; }
+  td { border-bottom: 1px solid var(--rule); }
+  td:first-child { white-space: nowrap; }
+  td:last-child, th:last-child { padding-right: 0; }
+
+  footer {
+    margin-top: clamp(3rem, 7vw, 5rem);
+    padding-block: 1.5rem 3rem;
+    border-top: 1px solid var(--rule);
+    color: var(--muted);
+    font-size: 0.98rem;
+  }
+  footer p { margin: 0.3rem 0; max-width: 44rem; }
+
+  @media (max-width: 56rem) {
+    .exchange { grid-template-columns: minmax(0, 1fr); }
+    .exchange .back { border-left: 0; border-top: 6px solid var(--marker); }
+  }
+  @media (max-width: 40rem) {
+    body { font-size: 1.0625rem; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table, tbody, tr, td { display: block; }
+    tr { padding-block: 0.75rem; border-bottom: 1px solid var(--rule); }
+    td { padding: 0.1rem 0; border: 0; }
+    td:first-child { white-space: normal; font-weight: 700; }
+    .diagram .swipe { display: block; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <a class="name" href="/">code mode for Laravel</a>
+  <nav aria-label="Site">
+    <a href="#why">Why</a>
+    <a href="#program">Example</a>
+    <a href="#start">Quick start</a>
+    <a href="#runners">Runners</a>
+    <a href="/docs/">Docs</a>
+    <a href="https://github.com/meirdick/codemode-contract">Contract on GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <h1><span>Code mode:</span> <span>a better way to use MCP in Laravel.</span></h1>
+  <p class="lead">Give a <a href="https://github.com/laravel/mcp">laravel/mcp</a> server or a <a href="https://github.com/laravel/ai">laravel/ai</a> agent one extra tool: <code>execute_code</code>. Instead of calling tools one round trip at a time, the model writes a single JavaScript program over <code>tools.&lt;name&gt;({...})</code>.</p>
+  <p class="lead">Your app executes the program in a runner you choose and returns only the computed answer. Your existing tool classes stay unchanged, MCP clients need zero setup, and intermediate tool payloads stay out of the model's context.</p>
+
+  <div class="cta-row">
+    <a class="btn" href="/docs/">Read the documentation</a>
+    <a href="#start">See the 4-line setup</a>
+    <a href="/docs/privacy/">Data &amp; privacy model</a>
+  </div>
+
+  <p class="status"><strong>Pre-release (0.x).</strong> Independent community package, not an official Laravel release. Only <code>codemode/codemode</code> (<code>0.1.0</code>) is published on Packagist today; the remaining Composer packages install once published.</p>
+
+  <section id="why">
+    <h2>Why run a program instead of individual tool calls</h2>
+    <p>In a standard tool loop, every tool response travels back to the model provider as prompt input. The model re-reads every raw record on each subsequent turn and computes totals or joins in tokens.</p>
+    <p>Code mode moves pagination, filtering, and joins into an isolated JavaScript run next to your tools.</p>
+
+    <div class="split">
+      <article>
+        <h3>Fewer turns and smaller context</h3>
+        <p>Fetching a list, looking up related records with <code>Promise.all</code>, and summing totals happens in one tool call. Raw rows never enter the conversation history, lowering latency and token spend on multi-step tasks.</p>
+      </article>
+      <article>
+        <h3>Intermediate data stays on your server</h3>
+        <p>With a local runner (<code>interpreter</code>, <code>process</code>, or local <code>workerd</code>), raw database rows stay inside your host machine. With the <code>cloudflare</code> runner, they travel only to your own Cloudflare Worker, never to the model provider.</p>
+        <p class="muted">In the shop task below, 9,807 bytes of order and customer records stay on the server; only a 493-byte answer reaches the model. <a href="/docs/privacy/">Read the privacy boundaries</a>.</p>
+      </article>
+    </div>
+
+    <p class="muted">Both sequence diagrams trace the same demo prompt: "Who were our five biggest customers in November 2026?" (1 order page plus 5 customer lookups, measured in compact JSON bytes).</p>
+    <div class="legend">
+      <span><i></i>tool request</span>
+      <span><i class="heat"></i>raw tool payload sent to model provider</span>
+      <span><i class="band"></i>single execute_code request and final answer</span>
+    </div>
+
+    <figure class="diagram narrow">
+      <span class="tag">Without code mode: 6 raw tool payloads enter model context (9,807 bytes)</span>
+      <p class="swipe">Scroll sideways to view the full diagram.</p>
+      <div class="scroll" tabindex="0">
+      <svg viewBox="0 0 520 512" role="img" aria-label="Without code mode the client makes six separate tool calls to the MCP server. Each result goes back to the model: 9,807 bytes in total.">
+        <defs>
+          <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tip"/></marker>
+          <marker id="a-heat" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tip heat"/></marker>
+        </defs>
+        <line class="life" x1="120" y1="62" x2="120" y2="440"/>
+        <line class="life" x1="400" y1="62" x2="400" y2="498"/>
+        <rect class="head" x="25" y="14" width="190" height="48" rx="4"/>
+        <text class="t h" x="120" y="35" text-anchor="middle">Model + MCP client</text>
+        <text class="t s" x="120" y="52" text-anchor="middle">Claude, Cursor, or agent</text>
+        <rect class="head" x="305" y="14" width="190" height="48" rx="4"/>
+        <text class="t h" x="400" y="35" text-anchor="middle">MCP server</text>
+        <text class="t s" x="400" y="52" text-anchor="middle">laravel/mcp</text>
+
+        <text class="t m" x="260" y="88" text-anchor="middle">tools/call list_orders</text>
+        <line class="msg" x1="120" y1="94" x2="400" y2="94" marker-end="url(#a-ink)"/>
+        <text class="t s heat" x="260" y="116" text-anchor="middle">November orders, 8,947 bytes</text>
+        <line class="msg back heat" x1="400" y1="122" x2="120" y2="122" marker-end="url(#a-heat)"/>
+
+        <text class="t m" x="260" y="156" text-anchor="middle">tools/call get_customer</text>
+        <line class="msg" x1="120" y1="162" x2="400" y2="162" marker-end="url(#a-ink)"/>
+        <text class="t s heat" x="260" y="182" text-anchor="middle">customer 1, 173 bytes</text>
+        <line class="msg back heat" x1="400" y1="188" x2="120" y2="188" marker-end="url(#a-heat)"/>
+
+        <text class="t m" x="260" y="212" text-anchor="middle">tools/call get_customer</text>
+        <line class="msg" x1="120" y1="218" x2="400" y2="218" marker-end="url(#a-ink)"/>
+        <text class="t s heat" x="260" y="238" text-anchor="middle">customer 2, 174 bytes</text>
+        <line class="msg back heat" x1="400" y1="244" x2="120" y2="244" marker-end="url(#a-heat)"/>
+
+        <text class="t m" x="260" y="268" text-anchor="middle">tools/call get_customer</text>
+        <line class="msg" x1="120" y1="274" x2="400" y2="274" marker-end="url(#a-ink)"/>
+        <text class="t s heat" x="260" y="294" text-anchor="middle">customer 3, 170 bytes</text>
+        <line class="msg back heat" x1="400" y1="300" x2="120" y2="300" marker-end="url(#a-heat)"/>
+
+        <text class="t m" x="260" y="324" text-anchor="middle">tools/call get_customer</text>
+        <line class="msg" x1="120" y1="330" x2="400" y2="330" marker-end="url(#a-ink)"/>
+        <text class="t s heat" x="260" y="350" text-anchor="middle">customer 4, 166 bytes</text>
+        <line class="msg back heat" x1="400" y1="356" x2="120" y2="356" marker-end="url(#a-heat)"/>
+
+        <text class="t m" x="260" y="380" text-anchor="middle">tools/call get_customer</text>
+        <line class="msg" x1="120" y1="386" x2="400" y2="386" marker-end="url(#a-ink)"/>
+        <text class="t s heat" x="260" y="406" text-anchor="middle">customer 5, 177 bytes</text>
+        <line class="msg back heat" x1="400" y1="412" x2="120" y2="412" marker-end="url(#a-heat)"/>
+
+        <rect class="note" x="14" y="440" width="212" height="56" rx="4"/>
+        <text class="t" x="120" y="463" text-anchor="middle">Model ingests 9,807 bytes</text>
+        <text class="t" x="120" y="481" text-anchor="middle">and sums orders in tokens</text>
+      </svg>
+      </div>
+      <figcaption>Even when a client batches the five customer lookups via <code>execute_tools</code>, every raw order and customer field still enters the model's context window.</figcaption>
+    </figure>
+
+    <figure class="diagram wide mid">
+      <span class="tag">With code mode: 1 compact answer returns to the model (493 bytes)</span>
+      <p class="swipe">Scroll sideways to view the full diagram.</p>
+      <div class="scroll" tabindex="0">
+      <svg viewBox="0 0 720 430" role="img" aria-label="With code mode the client sends one execute_code call with a program of 859 bytes. The server runs it in a runner. The six tool calls happen on the server side, and one answer of 493 bytes returns.">
+        <defs>
+          <marker id="b-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tip"/></marker>
+          <marker id="b-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tip on"/></marker>
+        </defs>
+        <rect class="zone" x="262" y="4" width="452" height="420" rx="6"/>
+        <text class="t s" x="704" y="416" text-anchor="end">inside your server</text>
+        <line class="life" x1="110" y1="62" x2="110" y2="362"/>
+        <line class="life" x1="390" y1="62" x2="390" y2="400"/>
+        <line class="life" x1="620" y1="62" x2="620" y2="400"/>
+        <rect class="head" x="20" y="14" width="180" height="48" rx="4"/>
+        <text class="t h" x="110" y="35" text-anchor="middle">Model + MCP client</text>
+        <text class="t s" x="110" y="52" text-anchor="middle">unchanged</text>
+        <rect class="head" x="295" y="14" width="190" height="48" rx="4"/>
+        <text class="t h" x="390" y="35" text-anchor="middle">MCP server</text>
+        <text class="t s" x="390" y="52" text-anchor="middle">laravel/mcp + execute_code</text>
+        <rect class="head" x="545" y="14" width="150" height="48" rx="4"/>
+        <text class="t h" x="620" y="35" text-anchor="middle">Runner</text>
+        <text class="t s" x="620" y="52" text-anchor="middle">executes JavaScript</text>
+
+        <text class="t m" x="250" y="84" text-anchor="middle">tools/call execute_code { code }</text>
+        <line class="band" x1="110" y1="96" x2="390" y2="96"/>
+        <line class="msg on" x1="110" y1="96" x2="388" y2="96" marker-end="url(#b-on)"/>
+        <text class="t s" x="250" y="116" text-anchor="middle">JavaScript program, 859 bytes</text>
+
+        <text class="t m" x="505" y="122" text-anchor="middle">run(program)</text>
+        <line class="msg" x1="390" y1="128" x2="620" y2="128" marker-end="url(#b-ink)"/>
+
+        <text class="t m" x="505" y="160" text-anchor="middle">tools.list_orders()</text>
+        <line class="msg" x1="620" y1="166" x2="390" y2="166" marker-end="url(#b-ink)"/>
+        <text class="t s" x="505" y="186" text-anchor="middle">November orders, 8,947 bytes</text>
+        <line class="msg back" x1="390" y1="192" x2="620" y2="192" marker-end="url(#b-ink)"/>
+
+        <text class="t m" x="505" y="226" text-anchor="middle">tools.get_customer() x 5</text>
+        <line class="msg" x1="620" y1="232" x2="390" y2="232" marker-end="url(#b-ink)"/>
+        <text class="t s" x="505" y="252" text-anchor="middle">5 customers, 860 bytes</text>
+        <line class="msg back" x1="390" y1="258" x2="620" y2="258" marker-end="url(#b-ink)"/>
+
+        <text class="t m" x="505" y="292" text-anchor="middle">return top 5 summary</text>
+        <line class="msg back" x1="620" y1="298" x2="390" y2="298" marker-end="url(#b-ink)"/>
+
+        <text class="t m" x="250" y="322" text-anchor="middle">{ ok: true, result: [...] }</text>
+        <line class="band" x1="110" y1="334" x2="390" y2="334"/>
+        <line class="msg on" x1="390" y1="334" x2="112" y2="334" marker-end="url(#b-on)"/>
+        <text class="t s" x="250" y="354" text-anchor="middle">envelope, 493 bytes</text>
+
+        <rect class="note" x="14" y="362" width="192" height="54" rx="4"/>
+        <text class="t" x="110" y="384" text-anchor="middle">Model reads 1 answer:</text>
+        <text class="t" x="110" y="402" text-anchor="middle">493 bytes</text>
+      </svg>
+      </div>
+      <figcaption>All six tool calls run through your server's host bridge, which checks scope permissions, JSON Schema argument types, and <code>shouldRegister()</code> on every call.</figcaption>
+    </figure>
+  </section>
+
+  <section id="program">
+    <h2>What the program looks like</h2>
+    <p>Programs are strict-mode async JavaScript bodies with zero ambient I/O globals. They call allowed tools on <code>tools</code> and end with <code>return</code>.</p>
+    <figure class="exchange" aria-label="An example program and its result">
+      <div class="sent">
+        <p>1. The model sends this program to <code>execute_code</code></p>
+<pre><code>const orders = [];
+let cursor;
+do {
+  const page = await tools.list_orders({
+    placed_from: "2026-11-01", placed_to: "2026-11-30",
+    limit: 50, cursor,
+  });
+  orders.push(
+    ...page.data.filter((o) =&gt; o.status !== "cancelled"),
+  );
+  cursor = page.next_cursor ?? undefined;
+} while (cursor);
+
+const byCustomer = new Map();
+for (const o of orders) {
+  const c = byCustomer.get(o.customer_id)
+    ?? { orders: 0, cents: 0 };
+  c.orders += 1;
+  c.cents += o.total_cents;
+  byCustomer.set(o.customer_id, c);
+}
+
+const top = [...byCustomer.entries()]
+  .sort((a, b) =&gt; b[1].cents - a[1].cents)
+  .slice(0, 5);
+const customers = await Promise.all(
+  top.map(([id]) =&gt; tools.get_customer({ customer_id: id })),
+);
+
+<mark>return top.map(([id, c], i) =&gt; ({
+  name: customers[i].name,
+  email: customers[i].email,
+  orders: c.orders,
+  total_spend: c.cents / 100,
+}));</mark></code></pre>
+      </div>
+      <div class="back">
+        <p>2. Only the returned JSON goes back to the model</p>
+<pre><code>[
+  { "name": "Keiko Jansen",
+    "email": "keiko.jansen@example.net",
+    "orders": 4, "total_spend": 891.81 },
+  { "name": "Farah Moreau",
+    "email": "farah.moreau@example.com",
+    "orders": 1, "total_spend": 641.95 },
+  { "name": "Carlos Evans",
+    "email": "carlos.evans@example.com",
+    "orders": 2, "total_spend": 613.93 },
+  { "name": "Uma Ito",
+    "email": "uma.ito@example.org",
+    "orders": 2, "total_spend": 511.96 },
+  { "name": "Amir Kowalski",
+    "email": "amir.kowalski@example.net",
+    "orders": 1, "total_spend": 442.78 }
+]</code></pre>
+        <p class="after">Synthetic shop data from the demo app. Cancelled orders, line items, and the remaining customers never leave the server.</p>
+      </div>
+    </figure>
+  </section>
+
+  <section id="when">
+    <h2>When it pays off (and when it does not)</h2>
+    <p>Code mode does not make single tool calls smarter. It reduces turns, context growth, and data exposure when tasks compute across tool outputs:</p>
+    <ul>
+      <li><strong>Crossover point:</strong> in a 12-task trial on a 24-tool Laravel app, code mode broke even at roughly 8 tool calls per task or a single 10 KB+ payload reduced in script, cutting result bytes sent to a frontier model by 5.7x to 10.8x.</li>
+      <li><strong>Small reads:</strong> for 1 to 3 small lookups, <code>laravel/mcp</code>'s built-in <code>ToolSearch</code> catalog (<code>search_tools</code> + <code>execute_tools</code>) is already lean enough. Code mode sits right beside it.</li>
+      <li><strong>Description budget:</strong> <code>execute_code</code> embeds TypeScript tool signatures in its description (capped at 6,144 bytes by default in <code>laravel/mcp</code>, where <code>search_tools</code> supplies overflow schemas on demand).</li>
+      <li><strong>Self-repair hints:</strong> if a model forgets <code>await</code>, guesses a wrong field name, or returns an unreduced payload, the host appends targeted repair hints so the model fixes the script on the next turn.</li>
+    </ul>
+  </section>
+
+  <section id="ways">
+    <h2>Where code mode can run</h2>
+    <p>Code execution over tools can happen in three places. The first two run inside your infrastructure under your chosen runner, requiring no special support from the client or LLM vendor.</p>
+    <div class="ways">
+      <article>
+        <h3>1. In your MCP server</h3>
+        <p class="pkg"><code>codemode/laravel-mcp</code></p>
+        <p>Your <code>laravel/mcp</code> server exposes <code>execute_code</code> alongside <code>search_tools</code> and <code>execute_tools</code>. Any MCP client (Claude Desktop, Cursor, custom clients) gets code mode automatically.</p>
+      </article>
+      <article>
+        <h3>2. In your AI agent</h3>
+        <p class="pkg"><code>codemode/laravel-ai</code></p>
+        <p>Your <code>laravel/ai</code> agent wraps its tools in <code>new CodeMode(tools: [...])</code> and executes programs between model turns. Works across Anthropic, OpenAI, Gemini, Workers AI, and local models.</p>
+      </article>
+      <article>
+        <h3>3. At the model provider</h3>
+        <p class="pkg">Not used by these packages</p>
+        <p>Anthropic and OpenAI programmatic tool calling execute code inside provider containers. Every intermediate tool output goes to the provider, and <code>laravel/ai</code> 1.x does not expose tool caller flags yet.</p>
+      </article>
+    </div>
+
+    <figure class="diagram wide mid">
+      <span class="tag">Inside a laravel/ai agent: the program runs between two model turns</span>
+      <p class="swipe">Scroll sideways to view the full diagram.</p>
+      <div class="scroll" tabindex="0">
+      <svg viewBox="0 0 720 456" role="img" aria-label="In a laravel/ai agent the model answers with one execute_code tool call. The agent runs the program in a runner, serves its tool calls from the tools of the agent, and sends one tool result back to the model.">
+        <defs>
+          <marker id="c-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tip"/></marker>
+          <marker id="c-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tip on"/></marker>
+        </defs>
+        <rect class="zone" x="262" y="4" width="452" height="446" rx="6"/>
+        <text class="t s" x="704" y="442" text-anchor="end">your Laravel app</text>
+        <line class="life" x1="110" y1="62" x2="110" y2="430"/>
+        <line class="life" x1="390" y1="62" x2="390" y2="430"/>
+        <line class="life" x1="620" y1="62" x2="620" y2="400"/>
+        <rect class="head" x="20" y="14" width="180" height="48" rx="4"/>
+        <text class="t h" x="110" y="35" text-anchor="middle">Model provider</text>
+        <text class="t s" x="110" y="52" text-anchor="middle">Anthropic, OpenAI, Gemini, Workers AI</text>
+        <rect class="head" x="295" y="14" width="190" height="48" rx="4"/>
+        <text class="t h" x="390" y="35" text-anchor="middle">Your agent</text>
+        <text class="t s" x="390" y="52" text-anchor="middle">laravel/ai + CodeMode tool</text>
+        <rect class="head" x="545" y="14" width="150" height="48" rx="4"/>
+        <text class="t h" x="620" y="35" text-anchor="middle">Runner</text>
+        <text class="t s" x="620" y="52" text-anchor="middle">executes JavaScript</text>
+
+        <text class="t m" x="250" y="88" text-anchor="middle">prompt + execute_code schema</text>
+        <line class="msg" x1="390" y1="94" x2="110" y2="94" marker-end="url(#c-ink)"/>
+
+        <text class="t m" x="250" y="120" text-anchor="middle">tool call: execute_code { code }</text>
+        <line class="band" x1="110" y1="131" x2="390" y2="131"/>
+        <line class="msg on" x1="110" y1="131" x2="388" y2="131" marker-end="url(#c-on)"/>
+
+        <text class="t m" x="505" y="156" text-anchor="middle">run(program)</text>
+        <line class="msg" x1="390" y1="162" x2="620" y2="162" marker-end="url(#c-ink)"/>
+
+        <text class="t m" x="505" y="194" text-anchor="middle">tools.list_orders()</text>
+        <line class="msg" x1="620" y1="200" x2="390" y2="200" marker-end="url(#c-ink)"/>
+        <text class="t s" x="505" y="220" text-anchor="middle">orders</text>
+        <line class="msg back" x1="390" y1="226" x2="620" y2="226" marker-end="url(#c-ink)"/>
+
+        <text class="t m" x="505" y="260" text-anchor="middle">tools.get_customer() x 5</text>
+        <line class="msg" x1="620" y1="266" x2="390" y2="266" marker-end="url(#c-ink)"/>
+        <text class="t s" x="505" y="286" text-anchor="middle">5 customers</text>
+        <line class="msg back" x1="390" y1="292" x2="620" y2="292" marker-end="url(#c-ink)"/>
+
+        <text class="t m" x="505" y="326" text-anchor="middle">return top 5 summary</text>
+        <line class="msg back" x1="620" y1="332" x2="390" y2="332" marker-end="url(#c-ink)"/>
+
+        <text class="t m" x="250" y="358" text-anchor="middle">{ ok: true, result: [...] }</text>
+        <line class="band" x1="110" y1="369" x2="390" y2="369"/>
+        <line class="msg on" x1="390" y1="369" x2="112" y2="369" marker-end="url(#c-on)"/>
+
+        <text class="t m" x="250" y="398" text-anchor="middle">final natural-language answer</text>
+        <line class="msg back" x1="110" y1="404" x2="390" y2="404" marker-end="url(#c-ink)"/>
+      </svg>
+      </div>
+      <figcaption>To the model provider, <code>execute_code</code> is an ordinary single-argument function tool. Nested calls still fire standard <code>InvokingTool</code>, <code>ToolInvoked</code>, and <code>ToolFailed</code> events.</figcaption>
+    </figure>
+  </section>
+
+  <section id="parts">
+    <h2>Architecture at a glance</h2>
+    <p>Two thin adapters plug into <code>laravel/mcp</code> and <code>laravel/ai</code> without modifying upstream code. Both share one Laravel host manager and dispatch to interchangeable runners over the <code>CodeRunner</code> contract.</p>
+    <figure class="diagram wide parts">
+      <span class="tag">Two thin host adapters, one shared Laravel core, one runner contract</span>
+      <p class="swipe">Scroll sideways to view the full diagram.</p>
+      <div class="scroll" tabindex="0">
+      <svg viewBox="0 0 900 360" role="img" aria-label="An MCP client reaches the laravel/mcp server and a model provider reaches the laravel/ai agent. Both use the shared host package, which calls one runner through the CodeRunner contract. The first release has four runners.">
+        <defs>
+          <marker id="d-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tip"/></marker>
+          <marker id="d-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="tip on"/></marker>
+        </defs>
+        <rect class="zone" x="206" y="8" width="474" height="344" rx="6"/>
+        <text class="t s" x="218" y="342">your Laravel app</text>
+
+        <rect class="box" x="16" y="52" width="130" height="56" rx="4"/>
+        <text class="t h" x="81" y="76" text-anchor="middle">MCP client</text>
+        <text class="t s" x="81" y="94" text-anchor="middle">unchanged</text>
+
+        <rect class="box" x="16" y="242" width="130" height="56" rx="4"/>
+        <text class="t h" x="81" y="266" text-anchor="middle">Model provider</text>
+        <text class="t s" x="81" y="284" text-anchor="middle">unchanged</text>
+
+        <rect class="box" x="236" y="36" width="190" height="88" rx="4"/>
+        <rect class="strip" x="237" y="37" width="188" height="6"/>
+        <text class="t h" x="331" y="64" text-anchor="middle">laravel/mcp server</text>
+        <text class="t m" x="331" y="86" text-anchor="middle">codemode/laravel-mcp</text>
+        <text class="t s" x="331" y="108" text-anchor="middle">HasCodeMode + execute_code</text>
+
+        <rect class="box" x="236" y="226" width="190" height="88" rx="4"/>
+        <rect class="strip" x="237" y="227" width="188" height="6"/>
+        <text class="t h" x="331" y="254" text-anchor="middle">laravel/ai agent</text>
+        <text class="t m" x="331" y="276" text-anchor="middle">codemode/laravel-ai</text>
+        <text class="t s" x="331" y="298" text-anchor="middle">new CodeMode(tools: [...])</text>
+
+        <rect class="box" x="478" y="122" width="184" height="106" rx="4"/>
+        <text class="t h" x="570" y="146" text-anchor="middle">Shared host</text>
+        <text class="t m" x="570" y="168" text-anchor="middle">codemode/laravel</text>
+        <text class="t s" x="570" y="190" text-anchor="middle">schema checks, config,</text>
+        <text class="t s" x="570" y="206" text-anchor="middle">envelope, hints, commands</text>
+
+        <text class="t m" x="190" y="68" text-anchor="middle">tools/call</text>
+        <line class="band" x1="146" y1="80" x2="236" y2="80"/>
+        <line class="msg on" x1="146" y1="80" x2="234" y2="80" marker-end="url(#d-on)"/>
+        <text class="t m" x="190" y="258" text-anchor="middle">tool call</text>
+        <line class="band" x1="146" y1="270" x2="236" y2="270"/>
+        <line class="msg on" x1="146" y1="270" x2="234" y2="270" marker-end="url(#d-on)"/>
+
+        <polyline class="msg" points="426,80 452,80 452,160 476,160" marker-end="url(#d-ink)"/>
+        <polyline class="msg" points="426,270 452,270 452,192 476,192" marker-end="url(#d-ink)"/>
+
+        <text class="t m" x="570" y="254" text-anchor="middle">CodeRunner::run()</text>
+        <text class="t s" x="570" y="272" text-anchor="middle">codemode/codemode</text>
+        <line class="msg" x1="662" y1="175" x2="706" y2="175" marker-end="url(#d-ink)"/>
+        <line class="msg" x1="708" y1="54" x2="708" y2="294"/>
+
+        <line class="msg" x1="708" y1="54" x2="724" y2="54"/>
+        <rect class="box" x="724" y="30" width="162" height="48" rx="4"/>
+        <text class="t h" x="805" y="50" text-anchor="middle">interpreter</text>
+        <text class="t s" x="805" y="67" text-anchor="middle">pure PHP, in-process</text>
+
+        <line class="msg" x1="708" y1="134" x2="724" y2="134"/>
+        <rect class="box" x="724" y="110" width="162" height="48" rx="4"/>
+        <text class="t h" x="805" y="130" text-anchor="middle">process</text>
+        <text class="t s" x="805" y="147" text-anchor="middle">child process per run</text>
+
+        <line class="msg" x1="708" y1="214" x2="724" y2="214"/>
+        <rect class="box" x="724" y="190" width="162" height="48" rx="4"/>
+        <text class="t h" x="805" y="210" text-anchor="middle">workerd</text>
+        <text class="t s" x="805" y="227" text-anchor="middle">local V8 sidecar</text>
+
+        <line class="msg" x1="708" y1="294" x2="724" y2="294"/>
+        <rect class="box" x="724" y="270" width="162" height="48" rx="4"/>
+        <text class="t h" x="805" y="290" text-anchor="middle">cloudflare</text>
+        <text class="t s" x="805" y="307" text-anchor="middle">Dynamic Worker, off-host</text>
+      </svg>
+      </div>
+      <figcaption>Switch runners anytime via <code>CODEMODE_RUNNER</code> without editing servers, agents, or tests.</figcaption>
+    </figure>
+  </section>
+
+  <section id="start">
+    <h2>Quick start in 4 lines</h2>
+    <p>Install the package for your stack and declare which tools a program is allowed to invoke. Verify your setup anytime with <code>php artisan codemode:runners</code>.</p>
+    <div class="split">
+      <div class="code-card">
+        <div class="bar">laravel/mcp server <span>PHP 8.2+ &middot; laravel/mcp ^1.4</span></div>
+<pre><code>// composer require codemode/laravel-mcp
+
+class ShopServer extends Server
+{
+    use HasCodeMode;
+
+    protected array $tools = [
+        // Callable from execute_code programs:
+        CodeMode::class =&gt; [
+            ListOrders::class,
+            GetCustomer::class,
+        ],
+        // Direct batch only (off-limits to code):
+        ToolSearch::class =&gt; [
+            DeleteCustomer::class,
+        ],
+    ];
+}</code></pre>
+      </div>
+      <div class="code-card">
+        <div class="bar">laravel/ai agent <span>PHP 8.3+ &middot; laravel/ai ^1.6</span></div>
+<pre><code>// composer require codemode/laravel-ai
+
+#[MaxSteps(5)]
+class ShopAgent implements Agent, HasTools
+{
+    use Promptable;
+
+    public function tools(): iterable
+    {
+        return [
+            new CodeMode(tools: [
+                new ListOrders,
+                new GetCustomer,
+            ]),
+        ];
+    }
+}</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="runners">
+    <h2>Pick a runner</h2>
+    <p>Select your execution driver with <code>CODEMODE_RUNNER</code> in <code>.env</code>. Every released runner passes the same 175-case conformance suite against Node.js 26, returning identical JSON values or failing explicitly with <code>unsupported</code>.</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Runner</th><th scope="col">Where programs run</th><th scope="col">Setup</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>interpreter</code></td><td>Pure-PHP JavaScript interpreter inside your app process (default).</td><td>Zero setup. Installed automatically with Composer.</td></tr>
+        <tr><td><code>process</code></td><td>Rust engine <code>codemode-engine</code> in a new child process per run, with no permissions (seccomp filter, resource limits). Linux x86_64.</td><td><code>composer require codemode/runner-process</code>, <code>php artisan codemode:install process</code> (again in each deploy).</td></tr>
+        <tr><td><code>workerd</code></td><td>Fresh V8 isolate per run in a local <code>workerd</code> sidecar (sandboxed with <code>bwrap</code> on Linux when supported).</td><td><code>composer require codemode/runner-workerd</code>, <code>codemode:install workerd</code>, supervised <code>codemode:start</code>.</td></tr>
+        <tr><td><code>cloudflare</code></td><td>Fresh V8 isolate per run on Cloudflare Dynamic Workers with per-isolate CPU limits.</td><td><code>composer require codemode/runner-cloudflare</code> plus <code>php artisan codemode:install cloudflare</code>, which deploys one Worker after a yes (Workers Paid plan).</td></tr>
+        <tr><td><code>sandbox</code> (planned)</td><td>Engine in a new Docker or Podman container per run.</td><td>Not released yet. The driver is in the repository.</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">Compare throughput, memory limits, and Supervisor/systemd templates in <a href="/docs/runners/">Runners</a>.</p>
+  </section>
+
+  <section id="packages">
+    <h2>Packages</h2>
+    <table>
+      <thead>
+        <tr><th scope="col">Package</th><th scope="col">Role</th><th scope="col">Status</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>codemode/codemode</code></td><td>Framework-agnostic contract, profile metadata, reference runner, and 175 conformance cases.</td><td><a href="https://packagist.org/packages/codemode/codemode">Packagist 0.1.0</a></td></tr>
+        <tr><td><code>codemode/interpreter</code></td><td>Default pure-PHP JavaScript interpreter runner.</td><td>Unpublished</td></tr>
+        <tr><td><code>codemode/laravel</code></td><td>Shared config, runner manager, <code>Runner</code> facade/fake, schema checks, hints, and Artisan commands.</td><td>Unpublished</td></tr>
+        <tr><td><code>codemode/laravel-mcp</code></td><td><code>HasCodeMode</code> trait, <code>CodeMode::class</code> key, and <code>execute_code</code> meta-tool for <code>laravel/mcp</code>.</td><td>Unpublished</td></tr>
+        <tr><td><code>codemode/laravel-ai</code></td><td><code>CodeMode</code> wrapper tool for <code>laravel/ai</code> agents.</td><td>Unpublished</td></tr>
+        <tr><td><code>codemode/runner-process</code></td><td>Process runner: the <code>codemode-engine</code> binary in a child process with no permissions.</td><td>Unpublished</td></tr>
+        <tr><td><code>codemode/runner-workerd</code></td><td>Local <code>workerd</code> V8 isolate runner and sidecar manager.</td><td>Unpublished</td></tr>
+        <tr><td><code>codemode/runner-cloudflare</code></td><td>Cloudflare Dynamic Worker runner.</td><td>Unpublished</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="security">
+    <h2>Security model</h2>
+    <ul>
+      <li><strong>Explicit opt-in scope:</strong> programs can reach only the tools you list under <code>CodeMode::class</code> or <code>CodeMode(tools: [...])</code>.</li>
+      <li><strong>Zero ambient I/O:</strong> no filesystem, network, timers, environment variables, <code>eval</code>, or PHP host objects exist in the runtime.</li>
+      <li><strong>Host bridge enforcement:</strong> every call validates tool scope, JSON Schema argument types, <code>shouldRegister()</code> visibility, and approval rules inside PHP before invoking your tool.</li>
+      <li><strong>Layered runner isolation:</strong> <code>interpreter</code> enforces step, time, output, and memory budgets in PHP; <code>process</code> runs each program in a new engine process behind a seccomp filter and resource limits; <code>workerd</code> isolates V8 runs in a separate sidecar with automatic <code>bwrap</code> Linux namespace sandboxing over a Unix socket when supported; <code>cloudflare</code> runs each script off-host in its own Dynamic Worker isolate.</li>
+    </ul>
+    <p><a href="/docs/security/">Read the full security architecture</a> or <a href="/docs/install/">start with installation</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <p>MIT license. Community project, not affiliated with Laravel.</p>
+  <p>Inspired by Cloudflare (<a href="https://blog.cloudflare.com/code-mode/">Code Mode: the better way to use MCP</a>) and Anthropic (<a href="https://www.anthropic.com/engineering/code-execution-with-mcp">Code execution with MCP</a>), built on top of <a href="https://laravel.com/blog/a-better-way-to-build-mcp-servers-with-laravel">laravel/mcp searchable tool catalogs</a>.</p>
+</footer>
+
+</div>
+</body>
+</html>

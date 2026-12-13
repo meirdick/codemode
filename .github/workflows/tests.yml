@@ -1,0 +1,525 @@
+# The test suites of the packages, on each push to main and on each pull request.
+#
+# One job for each folder in packages/, with the PHP versions that its composer.json allows.
+# composer.lock of a package is not in git, so each job resolves the newest dependencies for its
+# PHP version. The path repositories of each composer.json take the sibling packages from this
+# checkout.
+#
+#   engine   builds the glibc and the static musl engine of codemode/runner-process from the
+#            source of this commit, as the build job of engine.yml does. The jobs that run
+#            programs on the process runner take these files. No Composer code runs in this job.
+#
+# A test that needs something that a GitHub-hosted runner does not have skips by its own rule:
+# the sandbox image (runner-sandbox), a deployed Cloudflare Worker (group "hosted" of
+# runner-cloudflare), bwrap when the runner blocks user namespaces (runner-workerd).
+# upstream.yml runs the laravel-mcp and laravel-ai suites against laravel/mcp main and laravel/ai
+# 1.x each night.
+
+name: tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUST_VERSION: '1.100.1'
+  ZIG_VERSION: '0.17.1'
+  # The reference harness of codemode/codemode refuses another node (SPEC.md rule 1.3).
+  NODE_VERSION: '26.13'
+
+jobs:
+  engine:
+    name: Engine (Linux x86_64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+        working-directory: packages/runner-process
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target x86_64-unknown-linux-musl
+          rustup default "$RUST_VERSION"
+
+      - name: Install zig
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+          use-cache: false
+
+      - name: Build the engines
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/engine-target
+        run: |
+          prlimit --core=1:1 engine-rust/build.sh
+          prlimit --core=1:1 engine-rust/build.sh --musl
+
+      - name: Name the files
+        run: |
+          mkdir -p "$RUNNER_TEMP/dist"
+          for engine in bin/codemode-engine bin/codemode-engine-musl; do
+            name="$(engine-rust/build.sh --checksums "$engine" | cut -d"'" -f2)"
+            cp "$engine" "$RUNNER_TEMP/dist/$name"
+          done
+          ls -l "$RUNNER_TEMP/dist"
+
+      - name: Keep the files for the suites
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engine-x86_64
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+          retention-days: 3
+
+  codemode:
+    name: codemode (PHP ${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+        working-directory: packages/codemode
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, json
+          coverage: none
+          tools: composer
+
+      - name: Install the dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Suite
+        run: prlimit --core=1:1 vendor/bin/pest </dev/null
+
+  interpreter:
+    name: interpreter (PHP ${{ matrix.php }}${{ matrix.intl == false && ', no intl' || '' }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+        intl: [true]
+        include:
+          - php: '8.5'
+            intl: false
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+        working-directory: packages/interpreter
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, mbstring, ${{ matrix.intl && 'intl' || ':intl' }}
+          coverage: none
+          tools: composer
+
+      - name: Install the dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      # phpunit.xml sets memory_limit 1G: some tests give a run 512 MB.
+      - name: Suite
+        run: prlimit --core=1:1 vendor/bin/pest </dev/null
+
+  laravel:
+    name: laravel (PHP ${{ matrix.php }})
+    needs: engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+        working-directory: packages/laravel
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the engines
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: engine-x86_64
+          path: ${{ runner.temp }}/dist
+
+      # The real runs of the suite use the interpreter runner and the process runner.
+      - name: Put the engines into codemode/runner-process
+        working-directory: packages/runner-process
+        run: |
+          install -m 755 "$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-gnu" bin/codemode-engine
+          install -m 755 "$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-musl" bin/codemode-engine-musl
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, mbstring, curl, json, pcntl, posix
+          coverage: none
+          tools: composer
+
+      - name: Install the dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Suite
+        run: prlimit --core=1:1 vendor/bin/pest </dev/null
+
+  laravel-mcp:
+    name: laravel-mcp (PHP ${{ matrix.php }})
+    needs: engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+        working-directory: packages/laravel-mcp
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the engines
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: engine-x86_64
+          path: ${{ runner.temp }}/dist
+
+      # The process runner tests and the process leg of the corpus test need the engine.
+      - name: Put the engines into codemode/runner-process
+        working-directory: packages/runner-process
+        run: |
+          install -m 755 "$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-gnu" bin/codemode-engine
+          install -m 755 "$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-musl" bin/codemode-engine-musl
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, mbstring, curl, json
+          coverage: none
+          tools: composer
+
+      - name: Install the dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Suite
+        run: prlimit --core=1:1 vendor/bin/pest </dev/null
+
+  laravel-ai:
+    name: laravel-ai (PHP ${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # laravel/ai needs PHP 8.3 or later.
+        php: ['8.3', '8.4', '8.5']
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+        working-directory: packages/laravel-ai
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, mbstring, curl, json
+          coverage: none
+          tools: composer
+
+      - name: Install the dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Suite
+        run: prlimit --core=1:1 vendor/bin/pest </dev/null
+
+  runner-process:
+    name: runner-process (PHP ${{ matrix.php }})
+    needs: engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+        working-directory: packages/runner-process
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, curl, json, pcntl, posix, simplexml
+          coverage: none
+          tools: composer
+
+      # When the release of this engine version exists, its asset must install with the hashes
+      # of src/EngineChecksums.php. Before the first release job of engine.yml, the release has
+      # no asset (HTTP 404), and this step only says so.
+      - name: Install the released engine, when there is a release
+        run: |
+          url="$(php -r 'require "src/Platform.php"; require "src/EngineChecksums.php"; echo CodeMode\Process\EngineChecksums::releaseUrl("codemode-engine-x86_64-linux-musl");')"
+          status="$(curl -sIL -o /dev/null -w '%{http_code}' "$url" || true)"
+          if [[ "$status" == 404 ]]; then
+            echo "::notice::No release asset at ${url} yet. The download check is skipped."
+          else
+            prlimit --core=1:1 php bin/codemode-engine-install --to="$RUNNER_TEMP/released/codemode-engine"
+            prlimit --core=1:1 "$RUNNER_TEMP/released/codemode-engine" --version
+          fi
+
+      - name: Get the engines of this commit
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: engine-x86_64
+          path: ${{ runner.temp }}/dist
+
+      # A build on another machine has other hashes than the local build that the source pins.
+      - name: Install the engines into bin/, with their hashes pinned in the job only
+        run: |
+          engine-rust/build.sh --pin "$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-gnu" "$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-musl"
+          prlimit --core=1:1 php bin/codemode-engine-install --from="$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-gnu" --to=bin/codemode-engine
+          prlimit --core=1:1 php bin/codemode-engine-install --from="$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-musl" --to=bin/codemode-engine-musl
+
+      # tests/Attack/RustEngineTest.php starts an engine with systemd-run --user. A runner has no
+      # login session, so start the user manager. Without it, that test skips.
+      - name: Start a systemd user manager
+        run: |
+          sudo loginctl enable-linger "$(id -un)"
+          for _ in $(seq 1 150); do
+            [[ -S "/run/user/$(id -u)/systemd/private" ]] && break
+            sleep 0.2
+          done
+          ls -la "/run/user/$(id -u)" || echo "::warning::No /run/user/$(id -u): the seccomp fail-closed test skips."
+
+      - name: Install the dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Suite
+        run: prlimit --core=1:1 vendor/bin/pest </dev/null
+
+  runner-workerd:
+    name: runner-workerd (PHP ${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+        working-directory: packages/runner-workerd
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # node: the reference harness; npm: the install of workerd.
+      - name: Install node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, curl, json, pcntl, posix
+          coverage: none
+          tools: composer
+
+      # Ubuntu 24.04 can block user namespaces for unconfined programs (AppArmor). When bwrap
+      # still cannot run, remove it: the bwrap tests then skip ("bwrap is not installed").
+      - name: Install bwrap
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          if ! bwrap --unshare-all --ro-bind / / true; then
+            echo "::warning::bwrap cannot run on this runner. The bwrap tests skip."
+            sudo apt-get remove -y -q bubblewrap
+          fi
+
+      - name: Install the dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      # npm install of the tested workerd release into ~/.cache/codemode/workerd.
+      - name: Install workerd
+        run: prlimit --core=1:1 php bin/codemode-workerd --install </dev/null
+
+      - name: Suite
+        run: prlimit --core=1:1 vendor/bin/pest </dev/null
+
+  runner-cloudflare:
+    name: runner-cloudflare (PHP ${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+        working-directory: packages/runner-cloudflare
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, curl, json, pcntl, posix
+          coverage: none
+          tools: composer
+
+      - name: Install the dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      # The local tests run the hosted entry in a local workerd. phpunit.xml leaves out the group
+      # "hosted" (the deployed Worker): the job has no Worker and no secret.
+      - name: Install workerd
+        run: prlimit --core=1:1 php vendor/bin/codemode-workerd --install </dev/null
+
+      - name: Suite
+        run: prlimit --core=1:1 vendor/bin/pest </dev/null
+
+  runner-sandbox:
+    name: runner-sandbox (PHP ${{ matrix.php }})
+    needs: engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+        working-directory: packages/runner-sandbox
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the engines
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: engine-x86_64
+          path: ${{ runner.temp }}/dist
+
+      # The replay tests run the static musl engine without a container.
+      - name: Put the engines into codemode/runner-process
+        working-directory: packages/runner-process
+        run: |
+          install -m 755 "$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-gnu" bin/codemode-engine
+          install -m 755 "$RUNNER_TEMP/dist/codemode-engine-x86_64-linux-musl" bin/codemode-engine-musl
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ctype, curl, json, pcntl, posix
+          coverage: none
+          tools: composer
+
+      - name: Install the dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      # No image is published, and the suite never builds or pulls one: each test that needs
+      # the image codemode-sandbox:0.1 skips.
+      - name: Suite
+        run: prlimit --core=1:1 vendor/bin/pest </dev/null

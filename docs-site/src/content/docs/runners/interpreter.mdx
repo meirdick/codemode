@@ -1,0 +1,58 @@
+---
+title: Interpreter runner
+description: Configure and operate the default pure-PHP JavaScript interpreter runner, including step caps and runtime trade-offs.
+sidebar:
+  label: Interpreter
+  order: 1
+---
+
+The `interpreter` runner (`codemode/interpreter`) is the default driver installed with `codemode/laravel-mcp` and `codemode/laravel-ai`. It executes programs in a pure-PHP tree-walking JavaScript interpreter inside your Laravel process, requiring zero external binaries, containers, or sidecar services.
+
+## Setup and configuration
+
+No installation step is required. `CODEMODE_RUNNER=interpreter` is active by default, and `php artisan codemode:runners` verifies it immediately.
+
+```php title="config/codemode.php"
+'interpreter' => [
+    'driver' => 'interpreter',
+    'max_steps' => 1000000,
+],
+```
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `driver` | `'interpreter'` | Must be `'interpreter'`. |
+| `max_steps` | `1000000` (published config) | Maximum AST nodes and built-in iteration steps per run (positive integer). Without the key, the runner uses `10000000`. Advertised in the `execute_code` description. |
+| `start_timeout_ms` | none | Accepted for schema consistency; ignored because the interpreter has no external startup phase. |
+
+Unknown keys in the block fail closed with `RunnerUnavailable(misconfigured)`.
+
+## How limits are enforced
+
+| Limit | Enforcement mechanism |
+| --- | --- |
+| `limits.timeout_ms` | Checked during parsing, on AST evaluation steps, after string/JSON work, and around tool calls. Does not interrupt a slow PHP tool mid-call; set timeouts inside your tools (for example `Http::timeout(5)`). |
+| `max_steps` | Counts evaluated AST nodes and internal array/string loop iterations. Ends the run immediately with `limit` when reached. |
+| `limits.max_memory_bytes` | Tracked via `memory_get_usage()` checkpoints and reservations before large allocations, capped automatically below the host process's remaining PHP `memory_limit` minus a 24 MB safety reserve. The run also ends with `limit` when the memory PHP took from the system (`memory_get_usage(true)`) comes within 16 MB of `memory_limit`. See "Size `memory_limit`" below. |
+| `limits.max_output_bytes` | Caps combined UTF-8 byte length of the serialized result and `console` lines. |
+| `limits.max_tool_calls` | Halts execution as soon as the program initiates call `max_tool_calls + 1`. |
+| Call depth | 1,100 frames. Each step of an iterator counts as a call, so a chain of more than about 1,100 iterator helpers that the program reads ends with a `RangeError` stack overflow. |
+| Regular expressions | A backtrack limit of 1,000,000 steps and a memory cap for each match (about half of the memory the run has left, at least 2 MB). On a subject longer than 256 bytes, each PCRE call searches only a window of start positions so the clock is read between calls. |
+
+### Size `memory_limit`
+
+The interpreter shares PHP's `memory_limit` with your app. PHP counts the memory it took from the system, which can be up to twice the memory in use, so a run can stop below its cap. Give PHP at least the memory your worker already uses, plus 2 x `max_memory_bytes`, plus 40 MB. For the default `max_memory_bytes` of 64 MB, set `memory_limit` to `256M`. At PHP's default `128M`, a program that builds large strings can stop at about 60 MB of its 64 MB cap. With `memory_limit = -1`, only `max_memory_bytes` caps the run.
+
+## When to use it
+
+- **Zero-ops deployments:** needs only PHP 8.2+ with `ext-mbstring` and `ext-ctype` (tested on PHP 8.2 to 8.6), and no binary. So it also suits hosts that cannot run a binary, such as shared hosting.
+- **Tool-heavy orchestration:** calling 10 tools adds ~1.5 ms of interpreter overhead because bridge calls stay in-process with no socket round trip.
+- **Automated test suites:** runs real JavaScript programs against real tools in Pest or PHPUnit with deterministic `freezeTime()` clocks.
+
+## Trade-offs and known limits
+
+- **Slow on CPU-intensive loops:** evaluates roughly 440,000 simple loop iterations per second. Filter and sort large datasets in database queries or switch to `process`, `workerd`, or `cloudflare` for heavy in-script computation.
+- **Shares the PHP worker process:** isolation relies on capability absence (no PHP object or I/O function exists in the JS realm). A fatal PHP error or OOM inside the worker terminates the request, and single native calls (complex PCRE regexes or `ext-intl` calls) run to completion between timeout checks.
+- **PHP 8.2 and 8.3 destructor restriction:** `await` suspends execution inside a PHP `Fiber`. PHP versions prior to 8.4 forbid switching fibers inside `__destruct()`, where Laravel's `sync` queue driver runs dispatched jobs (`PendingDispatch::__destruct`). In that context, programs containing `await` fail before starting with `RunnerUnavailable(misconfigured)`. Use PHP 8.4+, run a real queue worker, or choose another runner.
+- **Slower regular expressions on long text:** because long subjects are searched in windows, some patterns are slower than in Node.js on very long text, or end with `limit`. For example, `/a*[bc]/.test('a'.repeat(200000))` takes about 6 seconds, and at 300,000 characters it reaches the time limit. A pattern that starts with a fixed ASCII character is not affected.
+- **Optional `ext-intl`:** without PHP's `intl` extension, non-ASCII `localeCompare()`, `localeCompare()` with the `usage` or `collation` option, and non-ASCII `normalize()` return `unsupported`. `toLocaleString()` with `notation: "compact"` needs `intl` and PHP 8.5 or later; on PHP 8.2 to 8.4 it returns `unsupported`, also with `intl`.

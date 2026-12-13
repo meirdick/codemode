@@ -1,0 +1,92 @@
+---
+title: Overview
+description: Add an execute_code tool to laravel/mcp servers and laravel/ai agents so models can run one JavaScript program over your tools.
+sidebar:
+  order: 0
+---
+
+<Render file="status" />
+
+Code mode adds one tool, `execute_code`, to a `laravel/mcp` server or a `laravel/ai` agent. Instead of calling tools one turn at a time, the model writes a single JavaScript program that calls your tools as `tools.<name>({...})`. A runner executes the program and returns only the final result to the model.
+
+- **Program:** the JavaScript source that the model writes for one run.
+- **Tool:** a `laravel/mcp` or `laravel/ai` tool exposed inside the program.
+- **Host:** your Laravel application process, which owns and authorizes the tools.
+- **Bridge:** the checked path (`ToolBridge`) that carries tool calls from the program to the host and back.
+- **Runner:** the driver (`CodeRunner`) that executes the program.
+
+## When code mode helps
+
+Code mode does not make tool outputs more accurate. It cuts model turns, token spend, and data exposure when a task computes over multiple tool results.
+
+- **List-then-lookup workflows:** the program fetches a list and looks up related records with `Promise.all` in a single model turn.
+- **Filtering and aggregation:** the program filters, groups, and sums rows in JavaScript, returning compact answers instead of raw payloads.
+- **Large intermediate payloads:** multi-kilobyte tool responses stay inside the program rather than filling the model's context window on every turn.
+- **Data minimization:** with a local runner (`interpreter`, `process`, or local `workerd`), intermediate fields such as emails, addresses, and line items never leave your server unless the program returns or logs them. See [Data and privacy](/privacy/).
+
+<Aside type="note" title="Rule of thumb">
+  In a field trial on a 24-tool Laravel app, code mode broke even at about 8 tool calls per task, or at one tool result of about 10 KB that the program reduced. For 1 to 3 small reads, use direct tools or the `laravel/mcp` catalog (`ToolSearch`): code mode saved no calls or bytes there, and `execute_code` adds a fixed cost because it carries tool signatures in its description.
+</Aside>
+
+## When to skip it
+
+- **Single tool calls:** call the tool directly or use `execute_tools`.
+- **Tools that require human approval:** a program cannot pause mid-run, so calls requiring approval fail immediately. See [Limits and troubleshooting](/limits/).
+- **CPU-heavy computation on the default runner:** the pure-PHP interpreter is built for orchestrating tool calls, not crunching large datasets. See [Interpreter runner](/runners/interpreter/).
+- **Hostile untrusted code on local `workerd`:** local `workerd` is not a hardened VM boundary. See [Security](/security/).
+
+## Where code mode runs
+
+Code mode can run in three places depending on who executes the program:
+
+| Path | Package | How it works |
+| --- | --- | --- |
+| **In your MCP server** | `codemode/laravel-mcp` | Your server advertises `execute_code` in `tools/list`, runs the program, and dispatches its tool calls. Any MCP client (Claude, Cursor, custom clients) gets code mode without client changes. See [laravel/mcp servers](/mcp/). |
+| **In your AI agent** | `codemode/laravel-ai` | Your Laravel app gives an agent one `CodeMode` tool wrapping its other tools, and executes the program between model turns. `CodeMode` is a plain `laravel/ai` tool, so the model only has to call one tool. See [laravel/ai agents](/ai/). |
+| **At the model provider** | Not used here | Anthropic and OpenAI offer programmatic tool calling where the provider runs the code on its servers. All intermediate tool results go to the provider, and `laravel/ai` 1.x cannot mark tools for programmatic calling yet. |
+
+## Choose a runner
+
+Select a runner with one environment variable, `CODEMODE_RUNNER`, just like choosing a queue or mail driver. Every released runner passes the same 175-case conformance suite.
+
+| Runner | Where the program runs | Extra setup |
+| --- | --- | --- |
+| `interpreter` (default) | Pure-PHP JavaScript interpreter inside your app process | None. Composer only. |
+| `process` | Rust engine `codemode-engine` in a new child process per run, with no permissions | `codemode/runner-process` plus `php artisan codemode:install process` (Linux x86_64; run it again in each deploy) |
+| `workerd` | V8 isolate inside a local `workerd` sidecar process | `codemode/runner-workerd` plus a supervised sidecar process |
+| `cloudflare` | Fresh V8 isolate per run on Cloudflare Dynamic Workers | `codemode/runner-cloudflare` plus one Worker, which `php artisan codemode:install cloudflare` deploys |
+| `sandbox` (planned) | Engine in a new Docker or Podman container per run | Not released yet. The driver is in the repository. |
+
+Compare their isolation, latency, and limits in [Runners](/runners/).
+
+## Package map
+
+Install `codemode/laravel-mcp` or `codemode/laravel-ai`. Composer pulls in `codemode/laravel`, `codemode/codemode`, and `codemode/interpreter` automatically.
+
+| Package | Role |
+| --- | --- |
+| `codemode/laravel-mcp` | `HasCodeMode` trait, `CodeMode::class` catalog key, and `execute_code` meta-tool for `laravel/mcp`. |
+| `codemode/laravel-ai` | `CodeMode` wrapper tool for `laravel/ai` agents. |
+| `codemode/laravel` | Shared config, runner manager, `Runner` facade and fake, schema checks, response envelope, hints, and Artisan commands. |
+| `codemode/interpreter` | Default pure-PHP JavaScript interpreter runner. |
+| `codemode/runner-process` | Process runner: the `codemode-engine` binary in a child process with no permissions, and its install script. |
+| `codemode/runner-workerd` | Local `workerd` V8 isolate runner and sidecar manager. |
+| `codemode/runner-cloudflare` | Cloudflare Dynamic Worker runner. |
+| `codemode/codemode` | Framework-agnostic contract, value objects, Node.js reference runner, and conformance suite. |
+
+## Get started
+
+<CardGrid>
+  <Card title="Installation" icon="ph:download-simple">
+    Install the package for your stack and verify the default runner. [Installation](/install/)
+  </Card>
+  <Card title="laravel/mcp servers" icon="ph:plugs-connected">
+    Scope which catalog tools a program can call on an MCP server. [MCP servers](/mcp/)
+  </Card>
+  <Card title="laravel/ai agents" icon="ph:robot">
+    Wrap agent, server, or client tools in one `CodeMode` tool. [AI agents](/ai/)
+  </Card>
+  <Card title="Programs" icon="ph:code">
+    Learn the JavaScript profile, tool call rules, response JSON, and hints. [Programs](/programs/)
+  </Card>
+</CardGrid>

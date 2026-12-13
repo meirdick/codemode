@@ -1,0 +1,96 @@
+{
+    "name": "codemode/laravel-mcp",
+    "description": "Code mode for laravel/mcp: the execute_code meta-tool beside search_tools and execute_tools. The model writes one JavaScript program that calls the server's tools.",
+    "keywords": [
+        "mcp",
+        "laravel",
+        "code-mode",
+        "ai",
+        "tools"
+    ],
+    "type": "library",
+    "license": "MIT",
+    "homepage": "https://codemode-laravel.meirdick.com",
+    "support": {
+        "issues": "https://github.com/meirdick/codemode/issues",
+        "source": "https://github.com/meirdick/codemode",
+        "docs": "https://codemode-laravel.meirdick.com/docs/"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../laravel",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "codemode/laravel": "0.1.0"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "../codemode",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "codemode/codemode": "0.1.1"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "../interpreter",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "codemode/interpreter": "0.1.0"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "../runner-process",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "codemode/runner-process": "0.1.0"
+                }
+            }
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "codemode/codemode": "^0.1.1",
+        "codemode/laravel": "^0.1",
+        "laravel/mcp": "^1.4"
+    },
+    "require-dev": {
+        "codemode/runner-process": "^0.1",
+        "orchestra/testbench": "^10.8|^11.0",
+        "pestphp/pest": "^3.8.5|^4.3.2"
+    },
+    "suggest": {
+        "codemode/runner-process": "The process runner: the codemode-engine binary in a child process with no permissions.",
+        "codemode/runner-workerd": "The workerd runner: a V8 isolate in a local workerd sidecar.",
+        "codemode/runner-cloudflare": "The Cloudflare runner: a V8 isolate in a Cloudflare Dynamic Worker."
+    },
+    "autoload": {
+        "psr-4": {
+            "CodeMode\\Mcp\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "CodeMode\\Mcp\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        },
+        "sort-packages": true
+    }
+}

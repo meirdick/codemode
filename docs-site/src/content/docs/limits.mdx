@@ -1,0 +1,69 @@
+---
+title: Limits and troubleshooting
+description: Known architectural constraints, RunnerFault diagnostics from codemode:runners, and model error.type remediation.
+sidebar:
+  label: Troubleshooting
+  order: 11
+---
+
+## Architectural and runtime limits
+
+- **No mid-program pauses or approvals:** programs run within a single tool request and cannot pause for interactive confirmation or user input. Tools requiring approval fail immediately with `ToolCallFailed`.
+- **Interpreter CPU throughput:** the pure-PHP interpreter handles tool orchestration quickly (~1.5 ms overhead for 10 calls) but runs ~440k simple loop iterations per second. Offload heavy data crunching to SQL/PHP tools or switch to `process`, `workerd`, or `cloudflare`.
+- **Interpreter and PHP `memory_limit`:** the interpreter shares `memory_limit` with your app. A run also ends with `limit` when the PHP process comes within 16 MB of `memory_limit`, so a program can stop below `max_memory_bytes`. Give PHP at least the memory in use plus 2 × `max_memory_bytes` plus 40 MB: `256M` for the default 64 MiB.
+- **Regular expressions on the interpreter:** each match has a memory cap, and a subject longer than 256 bytes is searched in windows of start positions. Some patterns on very long text are slower than in Node.js, or end with `limit`.
+- **Deep iterator helper chains on the interpreter:** a chain of more than about 1100 iterator helpers throws `RangeError: Maximum call stack size exceeded`.
+- **No per-isolate CPU cap in local `workerd`:** an infinite loop blocks a local `workerd` sidecar thread until the watchdog restarts `workerd` (`limits.timeout_ms` + ~3 s), causing concurrent in-flight runs on that sidecar to fail with `lost`.
+- **Tool execution is not preempted by `timeout_ms`:** if a PHP tool takes 20 seconds while `timeout_ms` is 10 seconds, the tool finishes before the run returns `limit`. Set explicit HTTP and query timeouts inside tools.
+- **Cancellation requires a bridge call:** `RunAborted` stops execution when a tool call reaches the bridge; pure compute loops run until `timeout_ms`.
+- **No cross-request replay carrier:** runs do not persist replay journals across separate HTTP requests in version 1.
+- **PHP 8.2/8.3 destructor fiber limit:** `await` programs on `interpreter` cannot run inside `__destruct()` (such as Laravel's `sync` queue driver on PHP < 8.4) and fail closed with `misconfigured`. Use PHP 8.4+, a queue worker, or another runner.
+- **Tested on Linux only:** macOS and Windows are untested. The interpreter is tested on PHP 8.2 to 8.6.
+- **Process runner platforms:** the engine has a build for Linux x86_64 only. On macOS and Windows the process runner fails with `misconfigured`, because its sandbox is a Linux seccomp filter. On Linux aarch64 and other CPUs it fails with `misconfigured` unless `CODEMODE_PROCESS_BINARY` names an engine that you built. Under CPU emulation (qemu-user) the engine has no seccomp and does not start (`unreachable`).
+
+## Diagnosing `RunnerFault` errors
+
+A *runner fault* indicates an infrastructure or configuration problem with the runner itself, never a bug in the model's JavaScript. Models see a sanitized message with no paths, URLs, or secrets (appending ` Use execute_tools.` on `laravel/mcp` servers), while full diagnostics go to your Laravel log and `php artisan codemode:runners`. Runner faults never fall back to another driver.
+
+| `reason` | Model-facing message | Typical cause | Fix |
+| --- | --- | --- | --- |
+| `not_installed` | `The code runner is not installed on this server.` | Missing Composer package, or no engine file for the process runner (a `composer install` with a new `vendor/` removes it). | Run the `composer require` command shown by `codemode:runners`, then `php artisan codemode:install <runner>`. For `process`, run `php artisan codemode:install process --no-interaction` after `composer install` in each deploy. |
+| `misconfigured` | `The code runner is not set up correctly on this server.` | Invalid config key/type (such as `CODEMODE_ENABLED=yes`; booleans take `true`, `false`, `1`, or `0`), missing token, protocol mismatch after update, PHP < 8.4 destructor fiber context, a relative `CODEMODE_PROCESS_BINARY`, an engine file that is not executable, a platform with no engine build, or `max_memory_bytes` above 128 MB on `cloudflare`. | Inspect `codemode:runners` or app logs for the exact config key and `.env` variable. The `setup:` line of `codemode:runners` names the fix: for `cloudflare` above the memory cap, lower `CODEMODE_MAX_MEMORY_BYTES` to `134217728` or less (a deploy does not change this cap). Re-run `php artisan config:cache` if cached. |
+| `unreachable` | `The code runner cannot be reached.` | `workerd` sidecar is stopped, URL does not match, connection exceeded `start_timeout_ms`, or the process engine did not get ready within `start_timeout_ms`. | Start/supervise `php artisan codemode:start`, verify `CODEMODE_WORKERD_URL` or `CODEMODE_CLOUDFLARE_URL`, or raise `start_timeout_ms`. |
+| `auth` | `The code runner refused this server's credentials.` | Loader returned HTTP `401` or `403` due to a token mismatch. | Ensure app `.env` matches the running `workerd` sidecar (restart sidecar after token edits). For `cloudflare`, give the app the `CODEMODE_CLOUDFLARE_TOKEN` line of the app server that deployed the Worker last, or run the deploy command that `codemode:runners` prints (it makes a new token). |
+| `capacity` | `The code runner is over capacity. Try again later.` | Isolate loader saturated, Cloudflare refused to start a Dynamic Worker, or the Cloudflare Worker reached `MAX_DYNAMIC_WORKERS_PER_DAY`. | Retry later or scale sidecars. A refusal of the platform is not the daily cap, and a deploy does not change it. At the daily cap (resets at `00:00 UTC`), raise it with the `--keep-token --daily-cap N` command that `codemode:runners` prints. |
+| `lost` | `The code runner stopped during the program.` | Sidecar restarted, connection dropped mid-run due to another isolate's OOM/hang or network reset, or the process engine stopped with no tie to a limit of the run. | Retry the run and check `codemode-workerd.log` for memory or timeout restarts. |
+
+### Protocol version mismatches (`misconfigured`)
+
+After running `composer update`, an existing `workerd` sidecar or deployed Cloudflare Worker may still run an older loader protocol (`The loader speaks <old>, this runner needs <new>`):
+
+- **`workerd`:** restart your supervised `php artisan codemode:start` service so it stages the updated loader files.
+- **`cloudflare`:** set `CLOUDFLARE_ACCOUNT_ID` (`wrangler whoami` lists the account IDs), then run `vendor/bin/codemode-cloudflare-deploy --keep-token --name <worker> --env-file .env`. `codemode:runners` prints this command with the name of your Worker. Do not run the script without `--name`: it can deploy over another Worker.
+- **`process`:** run `php artisan codemode:install process --no-interaction`. It installs the engine of the package version.
+
+### Fixes that `codemode:runners` prints
+
+For each fault, `codemode:runners` prints a `cause:` line and, where a step fixes it, a `setup:` line:
+
+- **A block that is not set up:** a `workerd` block with no token and the default URL, a `cloudflare` block with no URL and no token, or a `process` block with no `binary` and no engine file in `vendor/` shows `not set up (php artisan codemode:install <runner>)`. The command does not run it and does not count it as a fault, unless it is the default runner or you pass `--all`.
+- **`workerd`:** each `workerd` block shows a `bwrap setting:` line (on, off, not set, or not read). An `unreachable` fault also prints `start: php artisan codemode:start`.
+- **`cloudflare`:** a deploy command (with `--name` and `--env-file`) comes only for a loader of another version, the daily cap, a Worker with no `RUNNER_TOKEN` secret, and a refused token. For `max_memory_bytes` above the cap, the line names `CODEMODE_MAX_MEMORY_BYTES`. For a refusal of the platform, it says to try again later.
+- **`process`:** `php artisan codemode:install process`, or for a relative path, set `CODEMODE_PROCESS_BINARY` to the absolute path of the engine.
+
+`codemode:runners` exits `1` when the config is not valid or a counted runner has a fault, and `0` otherwise (also when code mode is off).
+
+## Response `error.type` quick reference
+
+When `"ok": false` returns to the model, `error.type` distinguishes program mistakes from infrastructure faults:
+
+| `error.type` | Who fixes it | Action |
+| --- | --- | --- |
+| `syntax` | Model | Model corrects syntax or passes a valid string `code` argument. |
+| `unsupported` | Model | Model rewrites without out-of-profile constructs or absent globals (non-catchable). |
+| `runtime` | Model | Model fixes uncaught JS exception, unhandled rejection, or non-JSON return value. |
+| `tool` | Model / Tool | Model handles the rejected tool promise or adjusts invalid tool arguments. |
+| `limit` | Model / App | Model writes a smaller/faster program, or app raises `codemode.limits.*` in [Configuration](/configuration/) (non-catchable). |
+| `unavailable` | Operator | Resolve the `RunnerFault` (`reason`) using the table above. |
+| `host` | Developer | Check Laravel logs (`report()`) for exceptions thrown in `shouldRegister()`, listeners, or non-JSON tool return objects. |
+| `aborted` | App | Expected stop when host or fake bridge throws `RunAborted`. |

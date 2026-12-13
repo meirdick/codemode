@@ -1,0 +1,1332 @@
+[
+ {
+  "id": "claude/shop/fable/a/t01",
+  "path": "programs/shop/fable/a/t01.js",
+  "programHash": "23fa67314a9ec3666d9ff385e996c11825ae2423a89153d108683848fda3485d",
+  "ok": true,
+  "json": "[{\"name\":\"Keiko Jansen\",\"email\":\"keiko.jansen@example.net\",\"orders\":4,\"total_spend_usd\":891.81},{\"name\":\"Farah Moreau\",\"email\":\"farah.moreau@example.com\",\"orders\":1,\"total_spend_usd\":641.95},{\"name\":\"Carlos Evans\",\"email\":\"carlos.evans@example.com\",\"orders\":2,\"total_spend_usd\":613.93},{\"name\":\"Uma Ito\",\"email\":\"uma.ito@example.org\",\"orders\":2,\"total_spend_usd\":511.96},{\"name\":\"Amir Kowalski\",\"email\":\"amir.kowalski@example.net\",\"orders\":1,\"total_spend_usd\":442.78}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 6
+ },
+ {
+  "id": "claude/shop/fable/a/t02",
+  "path": "programs/shop/fable/a/t02.js",
+  "programHash": "37bf297c51ca771b08406a000aa6f3754c7832c5272600b7651658fa0b5bf7e6",
+  "ok": true,
+  "json": "{\"action\":\"refund_created\",\"order_number\":\"SO-1137\",\"refund_id\":34,\"refund_status\":\"pending\",\"product\":{\"sku\":\"HOM-0124\",\"name\":\"Soy Candle Cedar\"},\"amount_usd\":156.99,\"refundable_usd\":236.72}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/fable/a/t03",
+  "path": "programs/shop/fable/a/t03.js",
+  "programHash": "c05412052c82d678915bdffd3a65dc957d9f3263818e0e5291f11411cff50649",
+  "ok": true,
+  "json": "{\"count\":7,\"products\":[{\"sku\":\"APP-0102\",\"name\":\"Merino Crew Sweater\",\"available\":0,\"reorder_point\":19,\"shortfall\":19},{\"sku\":\"APP-0116\",\"name\":\"Rain Shell Jacket\",\"available\":3,\"reorder_point\":12,\"shortfall\":9},{\"sku\":\"OUT-0146\",\"name\":\"Picnic Blanket\",\"available\":4,\"reorder_point\":13,\"shortfall\":9},{\"sku\":\"HOM-0160\",\"name\":\"Cotton Cushion Cover\",\"available\":0,\"reorder_point\":7,\"shortfall\":7},{\"sku\":\"TOY-0121\",\"name\":\"Building Blocks 250\",\"available\":12,\"reorder_point\":16,\"shortfall\":4},{\"sku\":\"HOM-0106\",\"name\":\"Stoneware Vase\",\"available\":14,\"reorder_point\":15,\"shortfall\":1},{\"sku\":\"TOY-0145\",\"name\":\"Card Game Night Owls\",\"available\":9,\"reorder_point\":10,\"shortfall\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/fable/a/t04",
+  "path": "programs/shop/fable/a/t04.js",
+  "programHash": "065cd68039fe6eb0bf5100a971ac1d6c51572f50855f42e8abea29ab91714b9e",
+  "ok": true,
+  "json": "[{\"category\":\"home\",\"september_net_usd\":1464.32,\"october_net_usd\":2409.26,\"change_percent\":64.5},{\"category\":\"toys\",\"september_net_usd\":891.56,\"october_net_usd\":736.97,\"change_percent\":-17.3},{\"category\":\"outdoor\",\"september_net_usd\":790.18,\"october_net_usd\":627.18,\"change_percent\":-20.6},{\"category\":\"kitchen\",\"september_net_usd\":1732.6,\"october_net_usd\":1266.37,\"change_percent\":-26.9},{\"category\":\"apparel\",\"september_net_usd\":1621.62,\"october_net_usd\":1143.18,\"change_percent\":-29.5},{\"category\":\"electronics\",\"september_net_usd\":2247.58,\"october_net_usd\":1214.43,\"change_percent\":-46}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "claude/shop/fable/a/t05",
+  "path": "programs/shop/fable/a/t05.js",
+  "programHash": "d21673c8bd08b7afdd4cec07aa93a1d823b8cd7787b5c196abe645c461de7423",
+  "ok": true,
+  "json": "{\"since\":\"2026-09-02\",\"customers\":[{\"customer_id\":12,\"found\":true,\"name\":\"Ben Becker\",\"tier\":\"gold\",\"orders_last_90_days\":5},{\"customer_id\":58,\"found\":true,\"name\":\"Noah Jansen\",\"tier\":\"standard\",\"orders_last_90_days\":1},{\"customer_id\":203,\"found\":false,\"error\":\"Customer 203 not found.\"},{\"customer_id\":77,\"found\":true,\"name\":\"Dmitri Ueda\",\"tier\":\"silver\",\"orders_last_90_days\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 7
+ },
+ {
+  "id": "claude/shop/fable/a/t06",
+  "path": "programs/shop/fable/a/t06.js",
+  "programHash": "e81846637740fa9e50bb578da4d8b368aeae448e6e2af827fa6db494dba90852",
+  "ok": true,
+  "json": "{\"orders_checked\":20,\"carriers\":[{\"carrier\":\"PostNL\",\"orders\":1,\"avg_days_to_delivery\":3.1},{\"carrier\":\"DHL\",\"orders\":7,\"avg_days_to_delivery\":4.4},{\"carrier\":\"FedEx\",\"orders\":6,\"avg_days_to_delivery\":5.5},{\"carrier\":\"UPS\",\"orders\":2,\"avg_days_to_delivery\":5.8},{\"carrier\":\"USPS\",\"orders\":1,\"avg_days_to_delivery\":7.1},{\"carrier\":\"AusPost\",\"orders\":3,\"avg_days_to_delivery\":7.6}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 21
+ },
+ {
+  "id": "claude/shop/fable/a/t07",
+  "path": "programs/shop/fable/a/t07.js",
+  "programHash": "1668ed09b7ecc7c777dc4a0164694a4e7bc99ad99eaaa252a787b7c31fac14c5",
+  "ok": true,
+  "json": "{\"coupon\":\"FALL25\",\"valid_from\":\"2026-09-01\",\"valid_to\":\"2026-10-31\",\"compared_until\":\"2026-10-31\",\"with_coupon\":{\"orders\":32,\"avg_order_total_usd\":170.71},\"without_coupon\":{\"orders\":44,\"avg_order_total_usd\":245.22},\"total_discount_usd\":1807.09,\"report_totals\":{\"count\":32,\"discount_given\":\"1807.09\",\"revenue\":\"5462.72\"}}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/fable/a/t08",
+  "path": "programs/shop/fable/a/t08.js",
+  "programHash": "03157db32b42d44e774ae9b3a5cf569c78afa3440c6a24454b6dc5dc8eece6a3",
+  "ok": true,
+  "json": "{\"customer\":{\"id\":64,\"name\":\"Priya Raman\",\"email\":\"priya.raman@example.org\"},\"overdue\":true,\"order_number\":\"SO-1189\",\"status\":\"shipped\",\"shipped_on\":\"2026-11-17\",\"days_since_shipped\":13,\"carrier\":\"DHL\",\"tracking_number\":\"JJD000390017264851\"}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "claude/shop/fable/a/t09",
+  "path": "programs/shop/fable/a/t09.js",
+  "programHash": "67ebd29c2208c97e2500ac1deae2062e8c98108252c016c2ed1b38320b675a22",
+  "ok": true,
+  "json": "{\"german_customers\":8,\"inactive_count\":5,\"customers\":[{\"name\":\"Greta Kowalski\",\"email\":\"greta.kowalski@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Lena Douglas\",\"email\":\"lena.douglas@example.net\",\"last_order\":\"never ordered\"},{\"name\":\"Lena Fischer\",\"email\":\"lena.fischer@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Omar Yilmaz\",\"email\":\"omar.yilmaz@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Pablo Garcia\",\"email\":\"pablo.garcia@example.com\",\"last_order\":\"2026-07-29\"}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 9
+ },
+ {
+  "id": "claude/shop/fable/a/t10",
+  "path": "programs/shop/fable/a/t10.js",
+  "programHash": "d265c656179f44e385a2d9c598f2b745a20c0cb8743780346a49d01b06fc0084",
+  "ok": true,
+  "json": "{\"month\":\"2026-11\",\"approved_refunds_by_reason\":[{\"reason\":\"changed_mind\",\"refunds\":3,\"total_usd\":619.94},{\"reason\":\"not_received\",\"refunds\":1,\"total_usd\":401.93},{\"reason\":\"damaged\",\"refunds\":2,\"total_usd\":195.97}],\"approved_total\":{\"refunds\":6,\"total_usd\":1217.84},\"orders_with_refund_requests\":10,\"top_products\":[{\"sku\":\"APP-0102\",\"name\":\"Merino Crew Sweater\",\"orders_with_refund_request\":2},{\"sku\":\"OUT-0100\",\"name\":\"Camping Hammock\",\"orders_with_refund_request\":2},{\"sku\":\"APP-0135\",\"name\":\"Organic Cotton Tee\",\"orders_with_refund_request\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 11
+ },
+ {
+  "id": "claude/shop/fable/b/t01",
+  "path": "programs/shop/fable/b/t01.js",
+  "programHash": "9d7f212ce2c5d91296205214a8042dc4e4814db42dcaaa8691ad3e299fe0c93d",
+  "ok": true,
+  "json": "[{\"rank\":1,\"customer_id\":113,\"name\":\"Keiko Jansen\",\"email\":\"keiko.jansen@example.net\",\"orders\":4,\"total_spend_usd\":891.81},{\"rank\":2,\"customer_id\":42,\"name\":\"Farah Moreau\",\"email\":\"farah.moreau@example.com\",\"orders\":1,\"total_spend_usd\":641.95},{\"rank\":3,\"customer_id\":45,\"name\":\"Carlos Evans\",\"email\":\"carlos.evans@example.com\",\"orders\":2,\"total_spend_usd\":613.93},{\"rank\":4,\"customer_id\":82,\"name\":\"Uma Ito\",\"email\":\"uma.ito@example.org\",\"orders\":2,\"total_spend_usd\":511.96},{\"rank\":5,\"customer_id\":15,\"name\":\"Amir Kowalski\",\"email\":\"amir.kowalski@example.net\",\"orders\":1,\"total_spend_usd\":442.78}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 6
+ },
+ {
+  "id": "claude/shop/fable/b/t02",
+  "path": "programs/shop/fable/b/t02.js",
+  "programHash": "4b458866f2d59c830e96703dd00f709aa4bf20f9cb3c52071a12a1e1cb1f8530",
+  "ok": true,
+  "json": "{\"action\":\"refund_created\",\"order_number\":\"SO-1137\",\"refund_id\":34,\"refund_status\":\"pending\",\"refund_reason\":\"damaged\",\"refunded_item\":{\"sku\":\"HOM-0124\",\"name\":\"Soy Candle Cedar\",\"units\":1},\"amount_usd\":156.99,\"refundable_usd\":236.72}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/fable/b/t03",
+  "path": "programs/shop/fable/b/t03.js",
+  "programHash": "964340f7d23a102e3dd9fa2e94050fac404a6d34e0d8eaa2e3db3d89ead7e668",
+  "ok": true,
+  "json": "{\"active_products_checked\":51,\"low_stock_count\":51,\"low_stock\":[{\"sku\":\"APP-0128\",\"name\":\"Canvas Work Pants\",\"available\":0,\"reorder_point\":20,\"shortfall\":20},{\"sku\":\"APP-0147\",\"name\":\"Fleece Vest\",\"available\":0,\"reorder_point\":20,\"shortfall\":20},{\"sku\":\"TOY-0111\",\"name\":\"Puzzle 1000 Pieces\",\"available\":0,\"reorder_point\":20,\"shortfall\":20},{\"sku\":\"TOY-0129\",\"name\":\"Plush Fox\",\"available\":0,\"reorder_point\":20,\"shortfall\":20},{\"sku\":\"APP-0102\",\"name\":\"Merino Crew Sweater\",\"available\":0,\"reorder_point\":19,\"shortfall\":19},{\"sku\":\"ELE-0154\",\"name\":\"Smart Plug 2-Pack\",\"available\":0,\"reorder_point\":19,\"shortfall\":19},{\"sku\":\"KIT-0143\",\"name\":\"Espresso Tamper\",\"available\":0,\"reorder_point\":19,\"shortfall\":19},{\"sku\":\"OUT-0134\",\"name\":\"Trekking Poles\",\"available\":0,\"reorder_point\":19,\"shortfall\":19},{\"sku\":\"OUT-0108\",\"name\":\"Insulated Bottle 750ml\",\"available\":0,\"reorder_point\":18,\"shortfall\":18},{\"sku\":\"OUT-0154\",\"name\":\"Bike Repair Kit\",\"available\":0,\"reorder_point\":18,\"shortfall\":18},{\"sku\":\"TOY-0149\",\"name\":\"Watercolor Kit\",\"available\":0,\"reorder_point\":18,\"shortfall\":18},{\"sku\":\"TOY-0161\",\"name\":\"Magnetic Tiles 60\",\"available\":0,\"reorder_point\":18,\"shortfall\":18},{\"sku\":\"APP-0135\",\"name\":\"Organic Cotton Tee\",\"available\":0,\"reorder_point\":17,\"shortfall\":17},{\"sku\":\"ELE-0133\",\"name\":\"Mechanical Keyboard\",\"available\":0,\"reorder_point\":17,\"shortfall\":17},{\"sku\":\"HOM-0131\",\"name\":\"Wool Rug 120x180\",\"available\":0,\"reorder_point\":17,\"shortfall\":17},{\"sku\":\"KIT-0120\",\"name\":\"Pour-Over Coffee Set\",\"available\":0,\"reorder_point\":17,\"shortfall\":17},{\"sku\":\"TOY-0165\",\"name\":\"Balance Board\",\"available\":0,\"reorder_point\":17,\"shortfall\":17},{\"sku\":\"ELE-0169\",\"name\":\"Noise Cancelling Headphones\",\"available\":0,\"reorder_point\":16,\"shortfall\":16},{\"sku\":\"HOM-0147\",\"name\":\"Bamboo Laundry Basket\",\"available\":0,\"reorder_point\":16,\"shortfall\":16},{\"sku\":\"KIT-0141\",\"name\":\"Stainless Mixing Bowls\",\"available\":0,\"reorder_point\":16,\"shortfall\":16},{\"sku\":\"OUT-0100\",\"name\":\"Camping Hammock\",\"available\":0,\"reorder_point\":16,\"shortfall\":16},{\"sku\":\"OUT-0121\",\"name\":\"Headlamp 400lm\",\"available\":0,\"reorder_point\":16,\"shortfall\":16},{\"sku\":\"TOY-0121\",\"name\":\"Building Blocks 250\",\"available\":0,\"reorder_point\":16,\"shortfall\":16},{\"sku\":\"HOM-0106\",\"name\":\"Stoneware Vase\",\"available\":0,\"reorder_point\":15,\"shortfall\":15},{\"sku\":\"KIT-0108\",\"name\":\"Chef Knife 20cm\",\"available\":0,\"reorder_point\":15,\"shortfall\":15},{\"sku\":\"HOM-0124\",\"name\":\"Soy Candle Cedar\",\"available\":0,\"reorder_point\":13,\"shortfall\":13},{\"sku\":\"HOM-0135\",\"name\":\"Ceramic Planter\",\"available\":0,\"reorder_point\":13,\"shortfall\":13},{\"sku\":\"KIT-0153\",\"name\":\"Spice Grinder\",\"available\":0,\"reorder_point\":13,\"shortfall\":13},{\"sku\":\"OUT-0146\",\"name\":\"Picnic Blanket\",\"available\":0,\"reorder_point\":13,\"shortfall\":13},{\"sku\":\"APP-0116\",\"name\":\"Rain Shell Jacket\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"APP-0155\",\"name\":\"Trail Socks 3-Pack\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"ELE-0101\",\"name\":\"Wireless Earbuds\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"HOM-0153\",\"name\":\"Wall Clock Walnut\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"KIT-0125\",\"name\":\"Enamel Dutch Oven\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"KIT-0156\",\"name\":\"Silicone Baking Mat\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"TOY-0117\",\"name\":\"Kite Delta\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"APP-0168\",\"name\":\"Puffer Scarf\",\"available\":0,\"reorder_point\":11,\"shortfall\":11},{\"sku\":\"ELE-0139\",\"name\":\"Webcam 1080p\",\"available\":0,\"reorder_point\":11,\"shortfall\":11},{\"sku\":\"ELE-0147\",\"name\":\"Power Bank 20000mAh\",\"available\":0,\"reorder_point\":11,\"shortfall\":11},{\"sku\":\"KIT-0104\",\"name\":\"Cast Iron Skillet 26cm\",\"available\":0,\"reorder_point\":11,\"shortfall\":11},{\"sku\":\"ELE-0157\",\"name\":\"Desk Lamp LED\",\"available\":0,\"reorder_point\":10,\"shortfall\":10},{\"sku\":\"HOM-0111\",\"name\":\"Linen Throw Blanket\",\"available\":0,\"reorder_point\":10,\"shortfall\":10},{\"sku\":\"TOY-0145\",\"name\":\"Card Game Night Owls\",\"available\":0,\"reorder_point\":10,\"shortfall\":10},{\"sku\":\"APP-0112\",\"name\":\"Linen Shirt\",\"available\":0,\"reorder_point\":9,\"shortfall\":9},{\"sku\":\"HOM-0119\",\"name\":\"Oak Picture Frame\",\"available\":0,\"reorder_point\":9,\"shortfall\":9},{\"sku\":\"OUT-0139\",\"name\":\"Dry Bag 20L\",\"available\":0,\"reorder_point\":9,\"shortfall\":9},{\"sku\":\"TOY-0141\",\"name\":\"Marble Run\",\"available\":0,\"reorder_point\":9,\"shortfall\":9},{\"sku\":\"HOM-0160\",\"name\":\"Cotton Cushion Cover\",\"available\":0,\"reorder_point\":7,\"shortfall\":7},{\"sku\":\"ELE-0121\",\"name\":\"E-Reader Case\",\"available\":0,\"reorder_point\":6,\"shortfall\":6},{\"sku\":\"ELE-0116\",\"name\":\"Bluetooth Speaker\",\"available\":0,\"reorder_point\":5,\"shortfall\":5},{\"sku\":\"HOM-0166\",\"name\":\"Glass Storage Jar Set\",\"available\":0,\"reorder_point\":5,\"shortfall\":5}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/fable/b/t04",
+  "path": "programs/shop/fable/b/t04.js",
+  "programHash": "db3aeb5e0ac40a0d709e9bbcc6ff63447f13984987368ea89ee3329ed1c87442",
+  "ok": true,
+  "json": "{\"categories\":[{\"category\":\"home\",\"september_net_usd\":1464.32,\"october_net_usd\":2409.26,\"change_percent\":64.5},{\"category\":\"toys\",\"september_net_usd\":891.56,\"october_net_usd\":736.97,\"change_percent\":-17.3},{\"category\":\"outdoor\",\"september_net_usd\":790.18,\"october_net_usd\":627.18,\"change_percent\":-20.6},{\"category\":\"kitchen\",\"september_net_usd\":1732.6,\"october_net_usd\":1266.37,\"change_percent\":-26.9},{\"category\":\"apparel\",\"september_net_usd\":1621.62,\"october_net_usd\":1143.18,\"change_percent\":-29.5},{\"category\":\"electronics\",\"september_net_usd\":2247.58,\"october_net_usd\":1214.43,\"change_percent\":-46}],\"totals\":{\"september_net_usd\":8747.86,\"october_net_usd\":7397.39,\"change_percent\":-15.4}}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "claude/shop/fable/b/t05",
+  "path": "programs/shop/fable/b/t05.js",
+  "programHash": "c0aa72608891fe4e148f68197547c070bd363c42e961605afb861bf965d1bae3",
+  "ok": true,
+  "json": "{\"since\":\"2026-09-02\",\"until\":\"2026-12-01\",\"customers\":[{\"customer_id\":12,\"found\":true,\"name\":\"Ben Becker\",\"tier\":\"gold\",\"orders_last_90_days\":5},{\"customer_id\":58,\"found\":true,\"name\":\"Noah Jansen\",\"tier\":\"standard\",\"orders_last_90_days\":1},{\"customer_id\":203,\"found\":false,\"error\":\"Customer 203 not found.\"},{\"customer_id\":77,\"found\":true,\"name\":\"Dmitri Ueda\",\"tier\":\"silver\",\"orders_last_90_days\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 7
+ },
+ {
+  "id": "claude/shop/fable/b/t06",
+  "path": "programs/shop/fable/b/t06.js",
+  "programHash": "8e62ea500dc04a332c536040a456279129494e747614b1c3d0bbeb6564af8c81",
+  "ok": true,
+  "json": "{\"orders_checked\":20,\"carriers\":[{\"carrier\":\"PostNL\",\"orders\":1,\"avg_days_placed_to_delivered\":3.1},{\"carrier\":\"DHL\",\"orders\":7,\"avg_days_placed_to_delivered\":4.4},{\"carrier\":\"FedEx\",\"orders\":6,\"avg_days_placed_to_delivered\":5.5},{\"carrier\":\"UPS\",\"orders\":2,\"avg_days_placed_to_delivered\":5.8},{\"carrier\":\"USPS\",\"orders\":1,\"avg_days_placed_to_delivered\":7.1},{\"carrier\":\"AusPost\",\"orders\":3,\"avg_days_placed_to_delivered\":7.6}],\"skipped\":[]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 21
+ },
+ {
+  "id": "claude/shop/fable/b/t07",
+  "path": "programs/shop/fable/b/t07.js",
+  "programHash": "9b02c223a8bd9b8ab8ad5b1e8e94010409b61219996c149bd5893464cf44fc49",
+  "ok": true,
+  "json": "{\"coupon\":\"FALL25\",\"kind\":\"percent\",\"value\":25,\"valid_from\":\"2026-09-01\",\"valid_to\":\"2026-10-31\",\"window_used\":{\"from\":\"2026-09-01\",\"to\":\"2026-10-31\"},\"with_coupon\":{\"orders\":32,\"avg_order_total_usd\":170.71},\"without_coupon\":{\"orders\":44,\"avg_order_total_usd\":245.22},\"avg_difference_usd\":-74.51,\"total_discount_usd\":1807.09,\"note\":\"Cancelled orders are left out of all figures. Order total is the amount charged (after discount, with shipping).\"}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "claude/shop/fable/b/t08",
+  "path": "programs/shop/fable/b/t08.js",
+  "programHash": "cc618a2d39b79e4a879cfa6f25ee92eea220594975d3734eb340d84b214503eb",
+  "ok": true,
+  "json": "{\"found\":true,\"matches\":1,\"customers\":[{\"customer_id\":64,\"name\":\"Priya Raman\",\"email\":\"priya.raman@example.org\",\"order_number\":\"SO-1189\",\"status\":\"shipped\",\"placed_at\":\"2026-11-15T21:10:00Z\",\"chase\":true,\"ship_date\":\"2026-11-17T09:41:00.000Z\",\"days_since_shipped\":13.6,\"carrier\":\"DHL\",\"tracking_number\":\"JJD000390017264851\"}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "claude/shop/fable/b/t09",
+  "path": "programs/shop/fable/b/t09.js",
+  "programHash": "5846fbb0e270d63df96d0db47e7e86f987c73b038756e6d293bb0235dc287fe3",
+  "ok": true,
+  "json": "{\"german_customers\":8,\"inactive_count\":5,\"inactive\":[{\"name\":\"Greta Kowalski\",\"email\":\"greta.kowalski@example.com\",\"last_order_date\":null,\"note\":\"never ordered\"},{\"name\":\"Lena Douglas\",\"email\":\"lena.douglas@example.net\",\"last_order_date\":null,\"note\":\"never ordered\"},{\"name\":\"Lena Fischer\",\"email\":\"lena.fischer@example.com\",\"last_order_date\":null,\"note\":\"never ordered\"},{\"name\":\"Omar Yilmaz\",\"email\":\"omar.yilmaz@example.com\",\"last_order_date\":null,\"note\":\"never ordered\"},{\"name\":\"Pablo Garcia\",\"email\":\"pablo.garcia@example.com\",\"last_order_date\":\"2026-07-29\"}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 9
+ },
+ {
+  "id": "claude/shop/fable/b/t10",
+  "path": "programs/shop/fable/b/t10.js",
+  "programHash": "173b6c38f6f943a248e1e9b9e01a31abb1154efba1827c9abd834c4c9e046163",
+  "ok": true,
+  "json": "{\"month\":\"2026-11\",\"approved_refunds_by_reason\":[{\"reason\":\"changed_mind\",\"count\":3,\"total_usd\":619.94},{\"reason\":\"not_received\",\"count\":1,\"total_usd\":401.93},{\"reason\":\"damaged\",\"count\":2,\"total_usd\":195.97}],\"approved_total\":{\"count\":6,\"total_usd\":1217.84},\"refund_requests\":10,\"orders_with_refund_request\":10,\"top_products_in_refunded_orders\":[{\"sku\":\"APP-0102\",\"name\":\"Merino Crew Sweater\",\"orders\":2},{\"sku\":\"OUT-0100\",\"name\":\"Camping Hammock\",\"orders\":2},{\"sku\":\"APP-0135\",\"name\":\"Organic Cotton Tee\",\"orders\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 11
+ },
+ {
+  "id": "claude/shop/haiku/a/t01",
+  "path": "programs/shop/haiku/a/t01.js",
+  "programHash": "6504ef30422f570b7a4b7c7382ac18f84278a1dd99d5e2a48755e9ab9299703f",
+  "ok": true,
+  "json": "[{\"name\":\"Keiko Jansen\",\"email\":\"keiko.jansen@example.net\",\"orders\":4,\"total_spend_dollars\":891.81},{\"name\":\"Farah Moreau\",\"email\":\"farah.moreau@example.com\",\"orders\":1,\"total_spend_dollars\":641.95},{\"name\":\"Carlos Evans\",\"email\":\"carlos.evans@example.com\",\"orders\":2,\"total_spend_dollars\":613.93},{\"name\":\"Uma Ito\",\"email\":\"uma.ito@example.org\",\"orders\":2,\"total_spend_dollars\":511.96},{\"name\":\"Amir Kowalski\",\"email\":\"amir.kowalski@example.net\",\"orders\":1,\"total_spend_dollars\":442.78}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 6
+ },
+ {
+  "id": "claude/shop/haiku/a/t02",
+  "path": "programs/shop/haiku/a/t02.js",
+  "programHash": "2e8de2b5ba0e32854224a845f001bcbcc67075e5e47d0aec7524d0c8ed9075e5",
+  "ok": true,
+  "json": "{\"action\":\"refund_created\",\"refund_id\":34,\"product\":\"Soy Candle Cedar\",\"refunded_dollars\":156.99,\"refundable_dollars\":236.72}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 5
+ },
+ {
+  "id": "claude/shop/haiku/a/t03",
+  "path": "programs/shop/haiku/a/t03.js",
+  "programHash": "05a5e4997878d7292337ff428a8e139976b38aadbc4369161751b397fd41c2cc",
+  "ok": true,
+  "json": "[{\"sku\":\"APP-0128\",\"name\":\"Canvas Work Pants\",\"available\":0,\"reorder_point\":20,\"shortfall\":20},{\"sku\":\"APP-0147\",\"name\":\"Fleece Vest\",\"available\":0,\"reorder_point\":20,\"shortfall\":20},{\"sku\":\"TOY-0111\",\"name\":\"Puzzle 1000 Pieces\",\"available\":0,\"reorder_point\":20,\"shortfall\":20},{\"sku\":\"TOY-0129\",\"name\":\"Plush Fox\",\"available\":0,\"reorder_point\":20,\"shortfall\":20},{\"sku\":\"APP-0102\",\"name\":\"Merino Crew Sweater\",\"available\":0,\"reorder_point\":19,\"shortfall\":19},{\"sku\":\"KIT-0143\",\"name\":\"Espresso Tamper\",\"available\":0,\"reorder_point\":19,\"shortfall\":19},{\"sku\":\"OUT-0134\",\"name\":\"Trekking Poles\",\"available\":0,\"reorder_point\":19,\"shortfall\":19},{\"sku\":\"ELE-0154\",\"name\":\"Smart Plug 2-Pack\",\"available\":0,\"reorder_point\":19,\"shortfall\":19},{\"sku\":\"OUT-0108\",\"name\":\"Insulated Bottle 750ml\",\"available\":0,\"reorder_point\":18,\"shortfall\":18},{\"sku\":\"OUT-0154\",\"name\":\"Bike Repair Kit\",\"available\":0,\"reorder_point\":18,\"shortfall\":18},{\"sku\":\"TOY-0149\",\"name\":\"Watercolor Kit\",\"available\":0,\"reorder_point\":18,\"shortfall\":18},{\"sku\":\"TOY-0161\",\"name\":\"Magnetic Tiles 60\",\"available\":0,\"reorder_point\":18,\"shortfall\":18},{\"sku\":\"APP-0135\",\"name\":\"Organic Cotton Tee\",\"available\":0,\"reorder_point\":17,\"shortfall\":17},{\"sku\":\"HOM-0131\",\"name\":\"Wool Rug 120x180\",\"available\":0,\"reorder_point\":17,\"shortfall\":17},{\"sku\":\"KIT-0120\",\"name\":\"Pour-Over Coffee Set\",\"available\":0,\"reorder_point\":17,\"shortfall\":17},{\"sku\":\"ELE-0133\",\"name\":\"Mechanical Keyboard\",\"available\":0,\"reorder_point\":17,\"shortfall\":17},{\"sku\":\"TOY-0165\",\"name\":\"Balance Board\",\"available\":0,\"reorder_point\":17,\"shortfall\":17},{\"sku\":\"HOM-0147\",\"name\":\"Bamboo Laundry Basket\",\"available\":0,\"reorder_point\":16,\"shortfall\":16},{\"sku\":\"KIT-0141\",\"name\":\"Stainless Mixing Bowls\",\"available\":0,\"reorder_point\":16,\"shortfall\":16},{\"sku\":\"OUT-0100\",\"name\":\"Camping Hammock\",\"available\":0,\"reorder_point\":16,\"shortfall\":16},{\"sku\":\"OUT-0121\",\"name\":\"Headlamp 400lm\",\"available\":0,\"reorder_point\":16,\"shortfall\":16},{\"sku\":\"ELE-0169\",\"name\":\"Noise Cancelling Headphones\",\"available\":0,\"reorder_point\":16,\"shortfall\":16},{\"sku\":\"TOY-0121\",\"name\":\"Building Blocks 250\",\"available\":0,\"reorder_point\":16,\"shortfall\":16},{\"sku\":\"HOM-0106\",\"name\":\"Stoneware Vase\",\"available\":0,\"reorder_point\":15,\"shortfall\":15},{\"sku\":\"KIT-0108\",\"name\":\"Chef Knife 20cm\",\"available\":0,\"reorder_point\":15,\"shortfall\":15},{\"sku\":\"HOM-0124\",\"name\":\"Soy Candle Cedar\",\"available\":0,\"reorder_point\":13,\"shortfall\":13},{\"sku\":\"HOM-0135\",\"name\":\"Ceramic Planter\",\"available\":0,\"reorder_point\":13,\"shortfall\":13},{\"sku\":\"KIT-0153\",\"name\":\"Spice Grinder\",\"available\":0,\"reorder_point\":13,\"shortfall\":13},{\"sku\":\"OUT-0146\",\"name\":\"Picnic Blanket\",\"available\":0,\"reorder_point\":13,\"shortfall\":13},{\"sku\":\"APP-0116\",\"name\":\"Rain Shell Jacket\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"APP-0155\",\"name\":\"Trail Socks 3-Pack\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"HOM-0153\",\"name\":\"Wall Clock Walnut\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"KIT-0125\",\"name\":\"Enamel Dutch Oven\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"KIT-0156\",\"name\":\"Silicone Baking Mat\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"ELE-0101\",\"name\":\"Wireless Earbuds\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"TOY-0117\",\"name\":\"Kite Delta\",\"available\":0,\"reorder_point\":12,\"shortfall\":12},{\"sku\":\"APP-0168\",\"name\":\"Puffer Scarf\",\"available\":0,\"reorder_point\":11,\"shortfall\":11},{\"sku\":\"KIT-0104\",\"name\":\"Cast Iron Skillet 26cm\",\"available\":0,\"reorder_point\":11,\"shortfall\":11},{\"sku\":\"ELE-0139\",\"name\":\"Webcam 1080p\",\"available\":0,\"reorder_point\":11,\"shortfall\":11},{\"sku\":\"ELE-0147\",\"name\":\"Power Bank 20000mAh\",\"available\":0,\"reorder_point\":11,\"shortfall\":11},{\"sku\":\"HOM-0111\",\"name\":\"Linen Throw Blanket\",\"available\":0,\"reorder_point\":10,\"shortfall\":10},{\"sku\":\"ELE-0157\",\"name\":\"Desk Lamp LED\",\"available\":0,\"reorder_point\":10,\"shortfall\":10},{\"sku\":\"TOY-0145\",\"name\":\"Card Game Night Owls\",\"available\":0,\"reorder_point\":10,\"shortfall\":10},{\"sku\":\"APP-0112\",\"name\":\"Linen Shirt\",\"available\":0,\"reorder_point\":9,\"shortfall\":9},{\"sku\":\"HOM-0119\",\"name\":\"Oak Picture Frame\",\"available\":0,\"reorder_point\":9,\"shortfall\":9},{\"sku\":\"OUT-0139\",\"name\":\"Dry Bag 20L\",\"available\":0,\"reorder_point\":9,\"shortfall\":9},{\"sku\":\"TOY-0141\",\"name\":\"Marble Run\",\"available\":0,\"reorder_point\":9,\"shortfall\":9},{\"sku\":\"HOM-0160\",\"name\":\"Cotton Cushion Cover\",\"available\":0,\"reorder_point\":7,\"shortfall\":7},{\"sku\":\"ELE-0121\",\"name\":\"E-Reader Case\",\"available\":0,\"reorder_point\":6,\"shortfall\":6},{\"sku\":\"HOM-0166\",\"name\":\"Glass Storage Jar Set\",\"available\":0,\"reorder_point\":5,\"shortfall\":5},{\"sku\":\"ELE-0116\",\"name\":\"Bluetooth Speaker\",\"available\":0,\"reorder_point\":5,\"shortfall\":5}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/haiku/a/t04",
+  "path": "programs/shop/haiku/a/t04.js",
+  "programHash": "4592a83190ed6c886cb0be6d1713791ff80070ad322fde4deff5d1b8ebf6d30a",
+  "ok": true,
+  "json": "[{\"category\":\"home\",\"september_net_dollars\":1464.32,\"october_net_dollars\":2409.26,\"percent_change\":64.5},{\"category\":\"toys\",\"september_net_dollars\":891.56,\"october_net_dollars\":736.97,\"percent_change\":-17.3},{\"category\":\"outdoor\",\"september_net_dollars\":790.18,\"october_net_dollars\":627.18,\"percent_change\":-20.6},{\"category\":\"kitchen\",\"september_net_dollars\":1732.6,\"october_net_dollars\":1266.37,\"percent_change\":-26.9},{\"category\":\"apparel\",\"september_net_dollars\":1621.62,\"october_net_dollars\":1143.18,\"percent_change\":-29.5},{\"category\":\"electronics\",\"september_net_dollars\":2247.58,\"october_net_dollars\":1214.43,\"percent_change\":-46}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "claude/shop/haiku/a/t05",
+  "path": "programs/shop/haiku/a/t05.js",
+  "programHash": "912fb26cb3ecee8a3024b663ded79d2d76c9f7c1ddf3331704d0748edacd0a1e",
+  "ok": true,
+  "json": "[{\"id\":12,\"name\":\"Ben Becker\",\"tier\":\"gold\",\"orders_last_90_days\":4},{\"id\":58,\"name\":\"Noah Jansen\",\"tier\":\"standard\",\"orders_last_90_days\":1},{\"id\":203,\"error\":\"Customer 203 not found.\"},{\"id\":77,\"name\":\"Dmitri Ueda\",\"tier\":\"silver\",\"orders_last_90_days\":1}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 7
+ },
+ {
+  "id": "claude/shop/haiku/a/t06",
+  "path": "programs/shop/haiku/a/t06.js",
+  "programHash": "5fc2805984732aa0d8efed88e165e58a9f50c414106f0e192a8127f8e45b6e91",
+  "ok": true,
+  "json": "[]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 21
+ },
+ {
+  "id": "claude/shop/haiku/a/t07",
+  "path": "programs/shop/haiku/a/t07.js",
+  "programHash": "4c34cd2dd1ba633d1424ee0887ba3e8c5c0824a311f6aec704c3d6cced1097d6",
+  "ok": true,
+  "json": "{\"validity\":{\"from\":\"2026-09-01\",\"to\":\"2026-10-31\"},\"orders_with_coupon\":32,\"orders_without_coupon\":44,\"avg_order_with_coupon_dollars\":170.71,\"avg_order_without_coupon_dollars\":245.22,\"total_discount_dollars\":1807.09,\"report_summary\":{\"coupon\":\"FALL25\",\"rule\":\"25% off\",\"valid\":{\"from\":\"2026-09-01\",\"until\":\"2026-10-31\"},\"redemptions\":[{\"order\":\"SO-1096\",\"customer\":32,\"date\":\"2026-09-06\",\"discount\":\"32.50\",\"order_total\":\"97.49\"},{\"order\":\"SO-1101\",\"customer\":70,\"date\":\"2026-09-08\",\"discount\":\"50.99\",\"order_total\":\"152.98\"},{\"order\":\"SO-1105\",\"customer\":50,\"date\":\"2026-09-09\",\"discount\":\"38.99\",\"order_total\":\"116.98\"},{\"order\":\"SO-1114\",\"customer\":36,\"date\":\"2026-09-19\",\"discount\":\"14.00\",\"order_total\":\"47.93\"},{\"order\":\"SO-1118\",\"customer\":93,\"date\":\"2026-09-20\",\"discount\":\"62.74\",\"order_total\":\"188.23\"},{\"order\":\"SO-1119\",\"customer\":36,\"date\":\"2026-09-21\",\"discount\":\"58.50\",\"order_total\":\"175.48\"},{\"order\":\"SO-1120\",\"customer\":15,\"date\":\"2026-09-21\",\"discount\":\"55.50\",\"order_total\":\"166.48\"},{\"order\":\"SO-1121\",\"customer\":64,\"date\":\"2026-09-21\",\"discount\":\"162.74\",\"order_total\":\"488.20\"},{\"order\":\"SO-1126\",\"customer\":45,\"date\":\"2026-09-24\",\"discount\":\"76.74\",\"order_total\":\"230.22\"},{\"order\":\"SO-1127\",\"customer\":24,\"date\":\"2026-09-24\",\"discount\":\"80.24\",\"order_total\":\"240.73\"},{\"order\":\"SO-1128\",\"customer\":100,\"date\":\"2026-09-25\",\"discount\":\"54.50\",\"order_total\":\"163.48\"},{\"order\":\"SO-1129\",\"customer\":82,\"date\":\"2026-09-25\",\"discount\":\"39.25\",\"order_total\":\"117.74\"},{\"order\":\"SO-1130\",\"customer\":59,\"date\":\"2026-09-26\",\"discount\":\"14.25\",\"order_total\":\"48.68\"},{\"order\":\"SO-1132\",\"customer\":41,\"date\":\"2026-09-28\",\"discount\":\"24.25\",\"order_total\":\"78.69\"},{\"order\":\"SO-1135\",\"customer\":49,\"date\":\"2026-09-30\",\"discount\":\"97.24\",\"order_total\":\"291.71\"},{\"order\":\"SO-1137\",\"customer\":73,\"date\":\"2026-10-01\",\"discount\":\"131.24\",\"order_total\":\"393.71\"},{\"order\":\"SO-1138\",\"customer\":19,\"date\":\"2026-10-02\",\"discount\":\"44.50\",\"order_total\":\"133.48\"},{\"order\":\"SO-1140\",\"customer\":7,\"date\":\"2026-10-04\",\"discount\":\"31.25\",\"order_total\":\"93.74\"},{\"order\":\"SO-1143\",\"customer\":9,\"date\":\"2026-10-06\",\"discount\":\"83.49\",\"order_total\":\"250.47\"},{\"order\":\"SO-1146\",\"customer\":100,\"date\":\"2026-10-08\",\"discount\":\"24.99\",\"order_total\":\"80.93\"},{\"order\":\"SO-1147\",\"customer\":14,\"date\":\"2026-10-09\",\"discount\":\"36.25\",\"order_total\":\"108.74\"},{\"order\":\"SO-1148\",\"customer\":12,\"date\":\"2026-10-10\",\"discount\":\"15.00\",\"order_total\":\"50.94\"},{\"order\":\"SO-1150\",\"customer\":36,\"date\":\"2026-10-11\",\"discount\":\"81.49\",\"order_total\":\"244.48\"},{\"order\":\"SO-1152\",\"customer\":49,\"date\":\"2026-10-15\",\"discount\":\"40.50\",\"order_total\":\"121.49\"},{\"order\":\"SO-1153\",\"customer\":4,\"date\":\"2026-10-16\",\"discount\":\"59.00\",\"order_total\":\"176.98\"},{\"order\":\"SO-1159\",\"customer\":67,\"date\":\"2026-10-20\",\"discount\":\"102.74\",\"order_total\":\"308.23\"},{\"order\":\"SO-1163\",\"customer\":10,\"date\":\"2026-10-23\",\"discount\":\"33.50\",\"order_total\":\"100.49\"},{\"order\":\"SO-1164\",\"customer\":100,\"date\":\"2026-10-23\",\"discount\":\"21.00\",\"order_total\":\"68.94\"},{\"order\":\"SO-1166\",\"customer\":58,\"date\":\"2026-10-26\",\"discount\":\"110.74\",\"order_total\":\"332.21\"},{\"order\":\"SO-1167\",\"customer\":118,\"date\":\"2026-10-29\",\"discount\":\"52.49\",\"order_total\":\"157.47\"},{\"order\":\"SO-1168\",\"customer\":114,\"date\":\"2026-10-29\",\"discount\":\"18.74\",\"order_total\":\"62.18\"},{\"order\":\"SO-1169\",\"customer\":49,\"date\":\"2026-10-29\",\"discount\":\"57.74\",\"order_total\":\"173.22\"}],\"totals\":{\"count\":32,\"discount_given\":\"1807.09\",\"revenue\":\"5462.72\"}}}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/haiku/a/t08",
+  "path": "programs/shop/haiku/a/t08.js",
+  "programHash": "1605208189de61009b82815bfd0190b0a584162e11547e38ea1d6d30b79d0e95",
+  "ok": true,
+  "json": "{\"order_number\":\"SO-1189\",\"status\":\"shipped\"}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "claude/shop/haiku/a/t09",
+  "path": "programs/shop/haiku/a/t09.js",
+  "programHash": "208a783b92d99c51c74f5d921ca616d775e8a82279ad6ab1c5a0952dba139405",
+  "ok": true,
+  "json": "[{\"name\":\"Omar Yilmaz\",\"email\":\"omar.yilmaz@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Lena Douglas\",\"email\":\"lena.douglas@example.net\",\"last_order\":\"never ordered\"},{\"name\":\"Pablo Garcia\",\"email\":\"pablo.garcia@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Lena Fischer\",\"email\":\"lena.fischer@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Greta Kowalski\",\"email\":\"greta.kowalski@example.com\",\"last_order\":\"never ordered\"}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 9
+ },
+ {
+  "id": "claude/shop/haiku/a/t10",
+  "path": "programs/shop/haiku/a/t10.js",
+  "programHash": "0d330db0cdd75ec0576eefd2f00679ced80a68523912b4b5bd5e73a0dc6711f8",
+  "ok": true,
+  "json": "{\"approved_refunds_by_reason\":{\"not_received\":{\"count\":1,\"dollars\":401.93},\"changed_mind\":{\"count\":3,\"dollars\":619.94},\"damaged\":{\"count\":2,\"dollars\":195.97}},\"top_products_in_refund_orders\":[{\"sku\":\"APP-0102\",\"orders\":2},{\"sku\":\"OUT-0100\",\"orders\":2},{\"sku\":\"OUT-0139\",\"orders\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 11
+ },
+ {
+  "id": "claude/shop/haiku/b/t01",
+  "path": "programs/shop/haiku/b/t01.js",
+  "programHash": "dc21ba6166fd4b9fcecc2733b8fbc82e80e35857dcac8c87a423ec33fbe9957d",
+  "ok": true,
+  "json": "[{\"name\":\"Keiko Jansen\",\"email\":\"keiko.jansen@example.net\",\"orders\":4,\"total_dollars\":891.81},{\"name\":\"Farah Moreau\",\"email\":\"farah.moreau@example.com\",\"orders\":1,\"total_dollars\":641.95},{\"name\":\"Carlos Evans\",\"email\":\"carlos.evans@example.com\",\"orders\":2,\"total_dollars\":613.93},{\"name\":\"Uma Ito\",\"email\":\"uma.ito@example.org\",\"orders\":2,\"total_dollars\":511.96},{\"name\":\"Amir Kowalski\",\"email\":\"amir.kowalski@example.net\",\"orders\":1,\"total_dollars\":442.78}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 6
+ },
+ {
+  "id": "claude/shop/haiku/b/t02",
+  "path": "programs/shop/haiku/b/t02.js",
+  "programHash": "40597acdc8cdfea4f34496cec7c604a50d769153fe737f9deab2c80a767be918",
+  "ok": true,
+  "json": "{\"action\":\"refund_created\",\"refund_id\":34,\"product\":\"Soy Candle Cedar\",\"sku\":\"HOM-0124\",\"amount_cents\":15699,\"refund_status\":\"pending\",\"refundable_cents_remaining\":23672}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/haiku/b/t03",
+  "path": "programs/shop/haiku/b/t03.js",
+  "programHash": "f1ba61228e548b4f5d55bff8c663d119e9e94579db9ea0731163e36fd1d3bdf7",
+  "ok": true,
+  "json": "{\"products\":51,\"inventories\":[{\"as_of\":\"2026-12-01T06:00:00Z\",\"products\":[{\"product_id\":1,\"sku\":\"APP-0102\",\"reorder_point\":19,\"warehouses\":{\"AMS\":{\"on_hand\":0,\"reserved\":0}}},{\"product_id\":2,\"sku\":\"APP-0112\",\"reorder_point\":9,\"warehouses\":{\"AMS\":{\"on_hand\":5,\"reserved\":5},\"NYC\":{\"on_hand\":23,\"reserved\":3},\"SYD\":{\"on_hand\":1,\"reserved\":1}}},{\"product_id\":3,\"sku\":\"APP-0116\",\"reorder_point\":12,\"warehouses\":{\"AMS\":{\"on_hand\":6,\"reserved\":3},\"NYC\":{\"on_hand\":4,\"reserved\":4}}},{\"product_id\":5,\"sku\":\"APP-0128\",\"reorder_point\":20,\"warehouses\":{\"AMS\":{\"on_hand\":5,\"reserved\":2},\"NYC\":{\"on_hand\":24,\"reserved\":5},\"SYD\":{\"on_hand\":2,\"reserved\":2}}},{\"product_id\":6,\"sku\":\"APP-0135\",\"reorder_point\":17,\"warehouses\":{\"AMS\":{\"on_hand\":57,\"reserved\":0}}},{\"product_id\":7,\"sku\":\"APP-0147\",\"reorder_point\":20,\"warehouses\":{\"AMS\":{\"on_hand\":36,\"reserved\":5},\"NYC\":{\"on_hand\":2,\"reserved\":0},\"SYD\":{\"on_hand\":5,\"reserved\":2}}},{\"product_id\":8,\"sku\":\"APP-0155\",\"reorder_point\":12,\"warehouses\":{\"AMS\":{\"on_hand\":15,\"reserved\":4},\"NYC\":{\"on_hand\":43,\"reserved\":3},\"SYD\":{\"on_hand\":46,\"reserved\":0}}},{\"product_id\":10,\"sku\":\"APP-0168\",\"reorder_point\":11,\"warehouses\":{\"AMS\":{\"on_hand\":6,\"reserved\":1},\"NYC\":{\"on_hand\":3,\"reserved\":0},\"SYD\":{\"on_hand\":57,\"reserved\":1}}},{\"product_id\":11,\"sku\":\"HOM-0106\",\"reorder_point\":15,\"warehouses\":{\"AMS\":{\"on_hand\":16,\"reserved\":2}}},{\"product_id\":12,\"sku\":\"HOM-0111\",\"reorder_point\":10,\"warehouses\":{\"AMS\":{\"on_hand\":26,\"reserved\":1},\"NYC\":{\"on_hand\":53,\"reserved\":3},\"SYD\":{\"on_hand\":22,\"reserved\":1}}},{\"product_id\":13,\"sku\":\"HOM-0119\",\"reorder_point\":9,\"warehouses\":{\"AMS\":{\"on_hand\":59,\"reserved\":5},\"NYC\":{\"on_hand\":41,\"reserved\":1},\"SYD\":{\"on_hand\":6,\"reserved\":0}}},{\"product_id\":14,\"sku\":\"HOM-0124\",\"reorder_point\":13,\"warehouses\":{\"AMS\":{\"on_hand\":22,\"reserved\":0},\"NYC\":{\"on_hand\":6,\"reserved\":3},\"SYD\":{\"on_hand\":51,\"reserved\":3}}},{\"product_id\":15,\"sku\":\"HOM-0131\",\"reorder_point\":17,\"warehouses\":{\"AMS\":{\"on_hand\":29,\"reserved\":4},\"NYC\":{\"on_hand\":12,\"reserved\":5}}},{\"product_id\":16,\"sku\":\"HOM-0135\",\"reorder_point\":13,\"warehouses\":{\"AMS\":{\"on_hand\":37,\"reserved\":3},\"NYC\":{\"on_hand\":19,\"reserved\":0}}},{\"product_id\":17,\"sku\":\"HOM-0147\",\"reorder_point\":16,\"warehouses\":{\"AMS\":{\"on_hand\":4,\"reserved\":4},\"NYC\":{\"on_hand\":48,\"reserved\":3},\"SYD\":{\"on_hand\":49,\"reserved\":0}}},{\"product_id\":18,\"sku\":\"HOM-0153\",\"reorder_point\":12,\"warehouses\":{\"AMS\":{\"on_hand\":31,\"reserved\":5}}},{\"product_id\":19,\"sku\":\"HOM-0160\",\"reorder_point\":7,\"warehouses\":{\"AMS\":{\"on_hand\":1,\"reserved\":1},\"NYC\":{\"on_hand\":3,\"reserved\":3}}},{\"product_id\":20,\"sku\":\"HOM-0166\",\"reorder_point\":5,\"warehouses\":{\"AMS\":{\"on_hand\":40,\"reserved\":2},\"NYC\":{\"on_hand\":0,\"reserved\":0},\"SYD\":{\"on_hand\":48,\"reserved\":1}}},{\"product_id\":21,\"sku\":\"KIT-0104\",\"reorder_point\":11,\"warehouses\":{\"AMS\":{\"on_hand\":53,\"reserved\":4},\"NYC\":{\"on_hand\":24,\"reserved\":3}}},{\"product_id\":22,\"sku\":\"KIT-0108\",\"reorder_point\":15,\"warehouses\":{\"AMS\":{\"on_hand\":60,\"reserved\":2},\"NYC\":{\"on_hand\":9,\"reserved\":4},\"SYD\":{\"on_hand\":56,\"reserved\":2}}},{\"product_id\":23,\"sku\":\"KIT-0120\",\"reorder_point\":17,\"warehouses\":{\"AMS\":{\"on_hand\":37,\"reserved\":0},\"NYC\":{\"on_hand\":20,\"reserved\":5},\"SYD\":{\"on_hand\":16,\"reserved\":2}}},{\"product_id\":24,\"sku\":\"KIT-0125\",\"reorder_point\":12,\"warehouses\":{\"AMS\":{\"on_hand\":21,\"reserved\":5},\"SYD\":{\"on_hand\":56,\"reserved\":4}}},{\"product_id\":26,\"sku\":\"KIT-0141\",\"reorder_point\":16,\"warehouses\":{\"AMS\":{\"on_hand\":5,\"reserved\":4},\"NYC\":{\"on_hand\":56,\"reserved\":1},\"SYD\":{\"on_hand\":55,\"reserved\":2}}},{\"product_id\":27,\"sku\":\"KIT-0143\",\"reorder_point\":19,\"warehouses\":{\"AMS\":{\"on_hand\":37,\"reserved\":3}}},{\"product_id\":28,\"sku\":\"KIT-0153\",\"reorder_point\":13,\"warehouses\":{\"AMS\":{\"on_hand\":15,\"reserved\":1},\"NYC\":{\"on_hand\":2,\"reserved\":1},\"SYD\":{\"on_hand\":48,\"reserved\":5}}},{\"product_id\":29,\"sku\":\"KIT-0156\",\"reorder_point\":12,\"warehouses\":{\"AMS\":{\"on_hand\":23,\"reserved\":1},\"NYC\":{\"on_hand\":2,\"reserved\":1},\"SYD\":{\"on_hand\":1,\"reserved\":1}}},{\"product_id\":31,\"sku\":\"OUT-0100\",\"reorder_point\":16,\"warehouses\":{\"AMS\":{\"on_hand\":39,\"reserved\":1}}},{\"product_id\":32,\"sku\":\"OUT-0108\",\"reorder_point\":18,\"warehouses\":{\"AMS\":{\"on_hand\":40,\"reserved\":5},\"NYC\":{\"on_hand\":18,\"reserved\":1},\"SYD\":{\"on_hand\":36,\"reserved\":0}}},{\"product_id\":34,\"sku\":\"OUT-0121\",\"reorder_point\":16,\"warehouses\":{\"AMS\":{\"on_hand\":27,\"reserved\":0},\"NYC\":{\"on_hand\":3,\"reserved\":3}}},{\"product_id\":35,\"sku\":\"OUT-0134\",\"reorder_point\":19,\"warehouses\":{\"AMS\":{\"on_hand\":27,\"reserved\":5}}},{\"product_id\":36,\"sku\":\"OUT-0139\",\"reorder_point\":9,\"warehouses\":{\"AMS\":{\"on_hand\":20,\"reserved\":2},\"SYD\":{\"on_hand\":24,\"reserved\":4}}},{\"product_id\":37,\"sku\":\"OUT-0146\",\"reorder_point\":13,\"warehouses\":{\"AMS\":{\"on_hand\":6,\"reserved\":2}}},{\"product_id\":38,\"sku\":\"OUT-0154\",\"reorder_point\":18,\"warehouses\":{\"AMS\":{\"on_hand\":29,\"reserved\":2},\"NYC\":{\"on_hand\":59,\"reserved\":0},\"SYD\":{\"on_hand\":51,\"reserved\":4}}},{\"product_id\":41,\"sku\":\"ELE-0101\",\"reorder_point\":12,\"warehouses\":{\"AMS\":{\"on_hand\":51,\"reserved\":5}}},{\"product_id\":43,\"sku\":\"ELE-0116\",\"reorder_point\":5,\"warehouses\":{\"AMS\":{\"on_hand\":6,\"reserved\":0},\"NYC\":{\"on_hand\":13,\"reserved\":1},\"SYD\":{\"on_hand\":47,\"reserved\":3}}},{\"product_id\":44,\"sku\":\"ELE-0121\",\"reorder_point\":6,\"warehouses\":{\"AMS\":{\"on_hand\":25,\"reserved\":5},\"NYC\":{\"on_hand\":32,\"reserved\":0},\"SYD\":{\"on_hand\":20,\"reserved\":5}}},{\"product_id\":45,\"sku\":\"ELE-0133\",\"reorder_point\":17,\"warehouses\":{\"AMS\":{\"on_hand\":33,\"reserved\":1},\"SYD\":{\"on_hand\":44,\"reserved\":4}}},{\"product_id\":46,\"sku\":\"ELE-0139\",\"reorder_point\":11,\"warehouses\":{\"AMS\":{\"on_hand\":40,\"reserved\":0},\"NYC\":{\"on_hand\":21,\"reserved\":2},\"SYD\":{\"on_hand\":10,\"reserved\":5}}},{\"product_id\":47,\"sku\":\"ELE-0147\",\"reorder_point\":11,\"warehouses\":{\"AMS\":{\"on_hand\":6,\"reserved\":2},\"NYC\":{\"on_hand\":44,\"reserved\":5},\"SYD\":{\"on_hand\":59,\"reserved\":2}}},{\"product_id\":48,\"sku\":\"ELE-0154\",\"reorder_point\":19,\"warehouses\":{\"AMS\":{\"on_hand\":5,\"reserved\":2},\"NYC\":{\"on_hand\":27,\"reserved\":4},\"SYD\":{\"on_hand\":49,\"reserved\":3}}},{\"product_id\":49,\"sku\":\"ELE-0157\",\"reorder_point\":10,\"warehouses\":{\"AMS\":{\"on_hand\":22,\"reserved\":2},\"NYC\":{\"on_hand\":28,\"reserved\":5},\"SYD\":{\"on_hand\":55,\"reserved\":5}}},{\"product_id\":50,\"sku\":\"ELE-0169\",\"reorder_point\":16,\"warehouses\":{\"AMS\":{\"on_hand\":44,\"reserved\":0},\"NYC\":{\"on_hand\":4,\"reserved\":3},\"SYD\":{\"on_hand\":11,\"reserved\":3}}},{\"product_id\":52,\"sku\":\"TOY-0111\",\"reorder_point\":20,\"warehouses\":{\"AMS\":{\"on_hand\":4,\"reserved\":3},\"SYD\":{\"on_hand\":50,\"reserved\":3}}},{\"product_id\":53,\"sku\":\"TOY-0117\",\"reorder_point\":12,\"warehouses\":{\"AMS\":{\"on_hand\":37,\"reserved\":5},\"SYD\":{\"on_hand\":9,\"reserved\":0}}},{\"product_id\":54,\"sku\":\"TOY-0121\",\"reorder_point\":16,\"warehouses\":{\"AMS\":{\"on_hand\":5,\"reserved\":1},\"NYC\":{\"on_hand\":8,\"reserved\":0}}},{\"product_id\":55,\"sku\":\"TOY-0129\",\"reorder_point\":20,\"warehouses\":{\"AMS\":{\"on_hand\":37,\"reserved\":0},\"NYC\":{\"on_hand\":1,\"reserved\":1}}},{\"product_id\":56,\"sku\":\"TOY-0141\",\"reorder_point\":9,\"warehouses\":{\"AMS\":{\"on_hand\":39,\"reserved\":3},\"SYD\":{\"on_hand\":9,\"reserved\":4}}},{\"product_id\":57,\"sku\":\"TOY-0145\",\"reorder_point\":10,\"warehouses\":{\"AMS\":{\"on_hand\":0,\"reserved\":0},\"NYC\":{\"on_hand\":11,\"reserved\":5},\"SYD\":{\"on_hand\":6,\"reserved\":3}}},{\"product_id\":58,\"sku\":\"TOY-0149\",\"reorder_point\":18,\"warehouses\":{\"AMS\":{\"on_hand\":1,\"reserved\":1},\"SYD\":{\"on_hand\":39,\"reserved\":2}}},{\"product_id\":59,\"sku\":\"TOY-0161\",\"reorder_point\":18,\"warehouses\":{\"AMS\":{\"on_hand\":57,\"reserved\":3},\"NYC\":{\"on_hand\":2,\"reserved\":0},\"SYD\":{\"on_hand\":42,\"reserved\":5}}}],\"unknown_product_ids\":[]},{\"as_of\":\"2026-12-01T06:00:00Z\",\"products\":[{\"product_id\":60,\"sku\":\"TOY-0165\",\"reorder_point\":17,\"warehouses\":{\"AMS\":{\"on_hand\":4,\"reserved\":4},\"NYC\":{\"on_hand\":50,\"reserved\":0},\"SYD\":{\"on_hand\":31,\"reserved\":0}}}],\"unknown_product_ids\":[]}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/haiku/b/t04",
+  "path": "programs/shop/haiku/b/t04.js",
+  "programHash": "83cc76e49017a382464f7f5d4ae40da7003d6a7e883c7077c598f489ed1d1595",
+  "ok": true,
+  "json": "[{\"category\":\"home\",\"september_net_dollars\":1464.32,\"october_net_dollars\":2409.26,\"percent_change\":64.5},{\"category\":\"toys\",\"september_net_dollars\":891.56,\"october_net_dollars\":736.97,\"percent_change\":-17.3},{\"category\":\"outdoor\",\"september_net_dollars\":790.18,\"october_net_dollars\":627.18,\"percent_change\":-20.6},{\"category\":\"kitchen\",\"september_net_dollars\":1732.6,\"october_net_dollars\":1266.37,\"percent_change\":-26.9},{\"category\":\"apparel\",\"september_net_dollars\":1621.62,\"october_net_dollars\":1143.18,\"percent_change\":-29.5},{\"category\":\"electronics\",\"september_net_dollars\":2247.58,\"october_net_dollars\":1214.43,\"percent_change\":-46}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "claude/shop/haiku/b/t05",
+  "path": "programs/shop/haiku/b/t05.js",
+  "programHash": "19e5733c7239c08159dbdba1c00e5f718259ffdfff3f34ee9e22580cbe604578",
+  "ok": true,
+  "json": "[{\"id\":12,\"name\":\"Ben Becker\",\"tier\":\"gold\",\"orders_last_90_days\":5},{\"id\":58,\"name\":\"Noah Jansen\",\"tier\":\"standard\",\"orders_last_90_days\":1},{\"id\":203,\"error\":\"Customer 203 not found.\"},{\"id\":77,\"name\":\"Dmitri Ueda\",\"tier\":\"silver\",\"orders_last_90_days\":1}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 7
+ },
+ {
+  "id": "claude/shop/haiku/b/t06",
+  "path": "programs/shop/haiku/b/t06.js",
+  "programHash": "719b56884b2a502f377e076a820a30f9d494ff6b849a2d76a2a488be0382d826",
+  "ok": true,
+  "json": "[]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 21
+ },
+ {
+  "id": "claude/shop/haiku/b/t07",
+  "path": "programs/shop/haiku/b/t07.js",
+  "programHash": "54f13fb01a2cdd1641d0b24bd9064f8a55649fa59833fb6d0aa7c753c90a169e",
+  "ok": true,
+  "json": "{\"avg_with_coupon\":170.71,\"avg_without_coupon\":245.21886363636364,\"orders_with_coupon\":32,\"orders_without_coupon\":44,\"total_discount_dollars\":1807.09}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/haiku/b/t08",
+  "path": "programs/shop/haiku/b/t08.js",
+  "programHash": "c54321aa053ae1c2319244eafb8317229ee5824bd5f89340016892219da04173",
+  "ok": true,
+  "json": "{\"order\":\"SO-1189\",\"ship_date\":\"2026-11-17\",\"carrier\":\"DHL\",\"tracking_number\":\"JJD000390017264851\"}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "claude/shop/haiku/b/t09",
+  "path": "programs/shop/haiku/b/t09.js",
+  "programHash": "cd2b1128d3eae85fadc6e1391ea0ffed3b7bed11d93f8dc3c4170e844890fa57",
+  "ok": true,
+  "json": "[{\"name\":\"Omar Yilmaz\",\"email\":\"omar.yilmaz@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Lena Douglas\",\"email\":\"lena.douglas@example.net\",\"last_order\":\"never ordered\"},{\"name\":\"Pablo Garcia\",\"email\":\"pablo.garcia@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Lena Fischer\",\"email\":\"lena.fischer@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Greta Kowalski\",\"email\":\"greta.kowalski@example.com\",\"last_order\":\"never ordered\"}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 9
+ },
+ {
+  "id": "claude/shop/haiku/b/t10",
+  "path": "programs/shop/haiku/b/t10.js",
+  "programHash": "439a43a49a334d382182c375ecbe83675cf285ac5ea825437abff4eaffb05e5e",
+  "ok": true,
+  "json": "{\"approved_by_reason\":[{\"reason\":\"not_received\",\"count\":1,\"total_dollars\":401.93},{\"reason\":\"changed_mind\",\"count\":3,\"total_dollars\":619.94},{\"reason\":\"damaged\",\"count\":2,\"total_dollars\":195.97}],\"top_products_in_refund_orders\":[{\"product_id\":1,\"name\":\"Merino Crew Sweater\",\"orders\":2},{\"product_id\":31,\"name\":\"Camping Hammock\",\"orders\":2},{\"product_id\":6,\"name\":\"Organic Cotton Tee\",\"orders\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 11
+ },
+ {
+  "id": "claude/shop/opus/a/t01",
+  "path": "programs/shop/opus/a/t01.js",
+  "programHash": "ed0135e7b3121e226dc75a45c9abeeeb640cef875ad870afc468bcb1f7baeb37",
+  "ok": true,
+  "json": "[{\"customer_id\":113,\"name\":\"Keiko Jansen\",\"email\":\"keiko.jansen@example.net\",\"orders\":4,\"total_spend_usd\":891.81},{\"customer_id\":42,\"name\":\"Farah Moreau\",\"email\":\"farah.moreau@example.com\",\"orders\":1,\"total_spend_usd\":641.95},{\"customer_id\":45,\"name\":\"Carlos Evans\",\"email\":\"carlos.evans@example.com\",\"orders\":2,\"total_spend_usd\":613.93},{\"customer_id\":82,\"name\":\"Uma Ito\",\"email\":\"uma.ito@example.org\",\"orders\":2,\"total_spend_usd\":511.96},{\"customer_id\":15,\"name\":\"Amir Kowalski\",\"email\":\"amir.kowalski@example.net\",\"orders\":1,\"total_spend_usd\":442.78}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 6
+ },
+ {
+  "id": "claude/shop/opus/a/t02",
+  "path": "programs/shop/opus/a/t02.js",
+  "programHash": "e0c06b364ad5b13e95ea532b63522a8b875c9e00dc41e8d569b73708db96c0f0",
+  "ok": true,
+  "json": "{\"action\":\"refund_created\",\"order_number\":\"SO-1137\",\"refund_id\":34,\"product\":{\"sku\":\"HOM-0124\",\"name\":\"Soy Candle Cedar\"},\"amount_usd\":156.99,\"status\":\"pending\",\"still_refundable_usd\":236.72}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/opus/a/t03",
+  "path": "programs/shop/opus/a/t03.js",
+  "programHash": "d520e5d1dd468208393cfee8eedc4c5565a7b34bf14e1a6c5e4a3425571b3d0c",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "runtime",
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/opus/a/t04",
+  "path": "programs/shop/opus/a/t04.js",
+  "programHash": "918add70d2f741c5f064b314172733bcf5b7c5998322aecbabcc7ff4b60188ea",
+  "ok": true,
+  "json": "[{\"category\":\"home\",\"september_net_usd\":1464.32,\"october_net_usd\":2409.26,\"percent_change\":64.5},{\"category\":\"toys\",\"september_net_usd\":891.56,\"october_net_usd\":736.97,\"percent_change\":-17.3},{\"category\":\"outdoor\",\"september_net_usd\":790.18,\"october_net_usd\":627.18,\"percent_change\":-20.6},{\"category\":\"kitchen\",\"september_net_usd\":1732.6,\"october_net_usd\":1266.37,\"percent_change\":-26.9},{\"category\":\"apparel\",\"september_net_usd\":1621.62,\"october_net_usd\":1143.18,\"percent_change\":-29.5},{\"category\":\"electronics\",\"september_net_usd\":2247.58,\"october_net_usd\":1214.43,\"percent_change\":-46}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "claude/shop/opus/a/t05",
+  "path": "programs/shop/opus/a/t05.js",
+  "programHash": "c561fd8f9039785b5528d7c4bd37f1e54cfd695d9a00515b0835ccd006d78195",
+  "ok": true,
+  "json": "[{\"customer_id\":12,\"name\":\"Ben Becker\",\"tier\":\"gold\",\"orders_last_90_days\":5,\"since\":\"2026-09-02\"},{\"customer_id\":58,\"name\":\"Noah Jansen\",\"tier\":\"standard\",\"orders_last_90_days\":1,\"since\":\"2026-09-02\"},{\"customer_id\":203,\"error\":\"Customer 203 not found.\"},{\"customer_id\":77,\"name\":\"Dmitri Ueda\",\"tier\":\"silver\",\"orders_last_90_days\":1,\"since\":\"2026-09-02\"}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 8
+ },
+ {
+  "id": "claude/shop/opus/a/t06",
+  "path": "programs/shop/opus/a/t06.js",
+  "programHash": "1318ad46cc7aec14fdf8c4e637d624aaf5ae5ffd0a9e4da4316111e33f6c79e8",
+  "ok": true,
+  "json": "[{\"carrier\":\"PostNL\",\"orders\":1,\"avg_days\":3.1},{\"carrier\":\"DHL\",\"orders\":7,\"avg_days\":4.4},{\"carrier\":\"FedEx\",\"orders\":6,\"avg_days\":5.5},{\"carrier\":\"UPS\",\"orders\":2,\"avg_days\":5.8},{\"carrier\":\"USPS\",\"orders\":1,\"avg_days\":7.1},{\"carrier\":\"AusPost\",\"orders\":3,\"avg_days\":7.6}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 21
+ },
+ {
+  "id": "claude/shop/opus/a/t07",
+  "path": "programs/shop/opus/a/t07.js",
+  "programHash": "247952fa702b8a499b50f65ee4ab04dfafd936f9f0e4d60367262ed6b58126a4",
+  "ok": true,
+  "json": "{\"window\":{\"from\":\"2026-09-01\",\"to\":\"2026-10-31\"},\"with_coupon\":{\"orders\":32,\"avg_total_usd\":170.71},\"without_coupon\":{\"orders\":44,\"avg_total_usd\":245.22},\"discount_given_usd\":1807.09,\"discount_given_per_report\":null}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/opus/a/t08",
+  "path": "programs/shop/opus/a/t08.js",
+  "programHash": "b3b107bde923f1dea82ad98a5b3e4372ec45a2a87ef02fc2d52c51927e234c83",
+  "ok": true,
+  "json": "[{\"customer\":\"Priya Raman\",\"customer_id\":64,\"order_number\":\"SO-1189\",\"status\":\"shipped\",\"chase\":true,\"shipped_on\":\"2026-11-17\",\"days_since_ship\":13.6,\"carrier\":\"DHL\",\"tracking_number\":\"JJD000390017264851\",\"ship_event\":\"2026-11-17 09:41  shipped          carrier DHL, tracking JJD000390017264851\"}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "claude/shop/opus/a/t09",
+  "path": "programs/shop/opus/a/t09.js",
+  "programHash": "e03ba6ca64a75090d06c60959259bbbbc403e6bdd21cd44c954176041106119f",
+  "ok": true,
+  "json": "[{\"name\":\"Omar Yilmaz\",\"email\":\"omar.yilmaz@example.com\",\"last_order_date\":null,\"note\":\"never ordered\"},{\"name\":\"Lena Douglas\",\"email\":\"lena.douglas@example.net\",\"last_order_date\":null,\"note\":\"never ordered\"},{\"name\":\"Pablo Garcia\",\"email\":\"pablo.garcia@example.com\",\"last_order_date\":\"2026-07-29\"},{\"name\":\"Lena Fischer\",\"email\":\"lena.fischer@example.com\",\"last_order_date\":null,\"note\":\"never ordered\"},{\"name\":\"Greta Kowalski\",\"email\":\"greta.kowalski@example.com\",\"last_order_date\":null,\"note\":\"never ordered\"}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 9
+ },
+ {
+  "id": "claude/shop/opus/a/t10",
+  "path": "programs/shop/opus/a/t10.js",
+  "programHash": "29dc0715253a48536c1ddf03ff406f6e9285bccfd2716f3419c56394d4af77af",
+  "ok": true,
+  "json": "{\"approved_by_reason\":{\"not_received\":{\"count\":1,\"total_usd\":401.93},\"changed_mind\":{\"count\":3,\"total_usd\":619.94},\"damaged\":{\"count\":2,\"total_usd\":195.97}},\"refund_requests\":10,\"orders_with_refund_requests\":10,\"top_products\":[{\"product_id\":1,\"sku\":\"APP-0102\",\"name\":\"Merino Crew Sweater\",\"orders\":2},{\"product_id\":31,\"sku\":\"OUT-0100\",\"name\":\"Camping Hammock\",\"orders\":2},{\"product_id\":36,\"sku\":\"OUT-0139\",\"name\":\"Dry Bag 20L\",\"orders\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 11
+ },
+ {
+  "id": "claude/shop/opus/b/t01",
+  "path": "programs/shop/opus/b/t01.js",
+  "programHash": "66a0e98f0455994d21faef40b317bd5df5a15c2ea6189da120bc33daa435b6ed",
+  "ok": true,
+  "json": "[{\"name\":\"Keiko Jansen\",\"email\":\"keiko.jansen@example.net\",\"orders\":4,\"total_spend_usd\":891.81},{\"name\":\"Farah Moreau\",\"email\":\"farah.moreau@example.com\",\"orders\":1,\"total_spend_usd\":641.95},{\"name\":\"Carlos Evans\",\"email\":\"carlos.evans@example.com\",\"orders\":2,\"total_spend_usd\":613.93},{\"name\":\"Uma Ito\",\"email\":\"uma.ito@example.org\",\"orders\":2,\"total_spend_usd\":511.96},{\"name\":\"Amir Kowalski\",\"email\":\"amir.kowalski@example.net\",\"orders\":1,\"total_spend_usd\":442.78}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 6
+ },
+ {
+  "id": "claude/shop/opus/b/t02",
+  "path": "programs/shop/opus/b/t02.js",
+  "programHash": "b2c82e672c1f30aeeb811cd892a13854076e49e071343c5b3b8b52733cdd3ec3",
+  "ok": true,
+  "json": "{\"action\":\"refund created\",\"order_number\":\"SO-1137\",\"refund_id\":34,\"status\":\"pending\",\"product\":{\"sku\":\"HOM-0124\",\"name\":\"Soy Candle Cedar\"},\"amount_usd\":156.99,\"still_refundable_usd\":236.72}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/opus/b/t03",
+  "path": "programs/shop/opus/b/t03.js",
+  "programHash": "14b467a2f2658232b67171d19067ccf247d09a756c9be1ae2ffcba7109b5426d",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "runtime",
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/opus/b/t04",
+  "path": "programs/shop/opus/b/t04.js",
+  "programHash": "40445aae25dca9559d3a262dcdadf7357f195ead364d80d37ee0fd5a1ff2d22a",
+  "ok": true,
+  "json": "[{\"category\":\"home\",\"september_net_usd\":1464.32,\"october_net_usd\":2409.26,\"change_percent\":64.5},{\"category\":\"toys\",\"september_net_usd\":891.56,\"october_net_usd\":736.97,\"change_percent\":-17.3},{\"category\":\"outdoor\",\"september_net_usd\":790.18,\"october_net_usd\":627.18,\"change_percent\":-20.6},{\"category\":\"kitchen\",\"september_net_usd\":1732.6,\"october_net_usd\":1266.37,\"change_percent\":-26.9},{\"category\":\"apparel\",\"september_net_usd\":1621.62,\"october_net_usd\":1143.18,\"change_percent\":-29.5},{\"category\":\"electronics\",\"september_net_usd\":2247.58,\"october_net_usd\":1214.43,\"change_percent\":-46}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "claude/shop/opus/b/t05",
+  "path": "programs/shop/opus/b/t05.js",
+  "programHash": "b567cf2ea52ee31b30b6e456daeb233b0cb4e69c5fa6f513775348042dd88a7a",
+  "ok": true,
+  "json": "{\"since\":\"2026-09-02\",\"customers\":[{\"customer_id\":12,\"name\":\"Ben Becker\",\"tier\":\"gold\",\"orders_last_90_days\":5},{\"customer_id\":58,\"name\":\"Noah Jansen\",\"tier\":\"standard\",\"orders_last_90_days\":1},{\"customer_id\":203,\"error\":\"Customer 203 not found.\"},{\"customer_id\":77,\"name\":\"Dmitri Ueda\",\"tier\":\"silver\",\"orders_last_90_days\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 8
+ },
+ {
+  "id": "claude/shop/opus/b/t06",
+  "path": "programs/shop/opus/b/t06.js",
+  "programHash": "225f9905e6e409f0e2c57253839d893edf1cea41e4c0cb348f06d8adc6a1e86d",
+  "ok": true,
+  "json": "[{\"carrier\":\"PostNL\",\"orders\":1,\"avg_days\":3.1},{\"carrier\":\"DHL\",\"orders\":7,\"avg_days\":4.4},{\"carrier\":\"FedEx\",\"orders\":6,\"avg_days\":5.5},{\"carrier\":\"UPS\",\"orders\":2,\"avg_days\":5.8},{\"carrier\":\"USPS\",\"orders\":1,\"avg_days\":7.1},{\"carrier\":\"AusPost\",\"orders\":3,\"avg_days\":7.6}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 21
+ },
+ {
+  "id": "claude/shop/opus/b/t07",
+  "path": "programs/shop/opus/b/t07.js",
+  "programHash": "79699b7106d7e92761336baa3b2c70d9f6183fc5fe85e6fa52778e8a9b754b9f",
+  "ok": true,
+  "json": "{\"window\":{\"from\":\"2026-09-01\",\"to\":\"2026-10-31\"},\"with_coupon\":{\"orders\":32,\"avg_order_total_usd\":170.71},\"without_coupon\":{\"orders\":44,\"avg_order_total_usd\":245.22},\"total_discount_usd\":1807.09,\"total_discount_per_report_usd\":null}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/opus/b/t08",
+  "path": "programs/shop/opus/b/t08.js",
+  "programHash": "b40988d219f4cd76dbf39250ca7ffa4de019f9585ee242ad6246755f42c2d84d",
+  "ok": true,
+  "json": "{\"customer\":\"Priya Raman\",\"chase\":true,\"order_number\":\"SO-1189\",\"ship_date\":\"2026-11-17\",\"days_since_ship\":13,\"carrier\":\"DHL\",\"tracking_number\":\"JJD000390017264851\"}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "claude/shop/opus/b/t09",
+  "path": "programs/shop/opus/b/t09.js",
+  "programHash": "5474a09daf760f3b1ae3e8c4bac29fd9175050ae4ac2acc4d94280d63369f1c3",
+  "ok": true,
+  "json": "[{\"name\":\"Omar Yilmaz\",\"email\":\"omar.yilmaz@example.com\",\"last_order\":null,\"note\":\"never ordered\"},{\"name\":\"Lena Douglas\",\"email\":\"lena.douglas@example.net\",\"last_order\":null,\"note\":\"never ordered\"},{\"name\":\"Pablo Garcia\",\"email\":\"pablo.garcia@example.com\",\"last_order\":\"2026-07-29\"},{\"name\":\"Lena Fischer\",\"email\":\"lena.fischer@example.com\",\"last_order\":null,\"note\":\"never ordered\"},{\"name\":\"Greta Kowalski\",\"email\":\"greta.kowalski@example.com\",\"last_order\":null,\"note\":\"never ordered\"}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 9
+ },
+ {
+  "id": "claude/shop/opus/b/t10",
+  "path": "programs/shop/opus/b/t10.js",
+  "programHash": "ddbc21fca26d830a8db2e29d13b0364a11bc10d2d6eae6267d5b0ef19175bdab",
+  "ok": true,
+  "json": "{\"approved_by_reason\":[{\"reason\":\"changed_mind\",\"count\":3,\"total_usd\":619.94},{\"reason\":\"not_received\",\"count\":1,\"total_usd\":401.93},{\"reason\":\"damaged\",\"count\":2,\"total_usd\":195.97}],\"orders_with_refund_requests\":10,\"top_products\":[{\"product_id\":1,\"sku\":\"APP-0102\",\"name\":\"Merino Crew Sweater\",\"orders\":2},{\"product_id\":31,\"sku\":\"OUT-0100\",\"name\":\"Camping Hammock\",\"orders\":2},{\"product_id\":6,\"sku\":\"APP-0135\",\"name\":\"Organic Cotton Tee\",\"orders\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 11
+ },
+ {
+  "id": "claude/shop/sonnet/a/t01",
+  "path": "programs/shop/sonnet/a/t01.js",
+  "programHash": "0a2c5fbe5905cbc3c3db3453fb571b3638f6ceaf18d6918952e42f4216c1da92",
+  "ok": true,
+  "json": "[{\"name\":\"Keiko Jansen\",\"email\":\"keiko.jansen@example.net\",\"orders\":4,\"total_spend_usd\":891.81},{\"name\":\"Farah Moreau\",\"email\":\"farah.moreau@example.com\",\"orders\":1,\"total_spend_usd\":641.95},{\"name\":\"Carlos Evans\",\"email\":\"carlos.evans@example.com\",\"orders\":2,\"total_spend_usd\":613.93},{\"name\":\"Uma Ito\",\"email\":\"uma.ito@example.org\",\"orders\":2,\"total_spend_usd\":511.96},{\"name\":\"Amir Kowalski\",\"email\":\"amir.kowalski@example.net\",\"orders\":1,\"total_spend_usd\":442.78}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 6
+ },
+ {
+  "id": "claude/shop/sonnet/a/t02",
+  "path": "programs/shop/sonnet/a/t02.js",
+  "programHash": "8f91cb66dc86dd25df813bfb6892f54f02e935f2a9318804acdff705a8f21d0c",
+  "ok": true,
+  "json": "{\"action\":\"refund created\",\"refund\":{\"id\":34,\"order_id\":1137,\"amount_cents\":15699,\"reason\":\"damaged\",\"status\":\"pending\",\"created_at\":\"2026-12-01T09:01:00Z\",\"note\":\"One unit of Soy Candle Cedar (HOM-0124) arrived broken.\"},\"product\":{\"sku\":\"HOM-0124\",\"name\":\"Soy Candle Cedar\",\"unit_price_cents\":15699},\"refundable_cents_left\":23672}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "claude/shop/sonnet/a/t03",
+  "path": "programs/shop/sonnet/a/t03.js",
+  "programHash": "0631003efde23a7e0896fe9004d18c459e8408745df871586dfeaad7548ce60a",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "runtime",
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/sonnet/a/t04",
+  "path": "programs/shop/sonnet/a/t04.js",
+  "programHash": "a04ea809705ce3c814afb06cb8c2fa34053c8e1f9262e321d395f2365ffc270f",
+  "ok": true,
+  "json": "[{\"category\":\"home\",\"september_net_usd\":1464.32,\"october_net_usd\":2409.26,\"percent_change\":64.5},{\"category\":\"toys\",\"september_net_usd\":891.56,\"october_net_usd\":736.97,\"percent_change\":-17.3},{\"category\":\"outdoor\",\"september_net_usd\":790.18,\"october_net_usd\":627.18,\"percent_change\":-20.6},{\"category\":\"kitchen\",\"september_net_usd\":1732.6,\"october_net_usd\":1266.37,\"percent_change\":-26.9},{\"category\":\"apparel\",\"september_net_usd\":1621.62,\"october_net_usd\":1143.18,\"percent_change\":-29.5},{\"category\":\"electronics\",\"september_net_usd\":2247.58,\"october_net_usd\":1214.43,\"percent_change\":-46}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "claude/shop/sonnet/a/t05",
+  "path": "programs/shop/sonnet/a/t05.js",
+  "programHash": "062c1100763dfe8e66ab26709f89bdb1d3be3bde082dbb299eb63d7f59341170",
+  "ok": true,
+  "json": "[{\"customer_id\":12,\"found\":true,\"name\":\"Ben Becker\",\"tier\":\"gold\",\"orders_last_90_days\":5},{\"customer_id\":58,\"found\":true,\"name\":\"Noah Jansen\",\"tier\":\"standard\",\"orders_last_90_days\":1},{\"customer_id\":203,\"found\":false,\"error\":\"Customer 203 not found.\"},{\"customer_id\":77,\"found\":true,\"name\":\"Dmitri Ueda\",\"tier\":\"silver\",\"orders_last_90_days\":1}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 7
+ },
+ {
+  "id": "claude/shop/sonnet/a/t06",
+  "path": "programs/shop/sonnet/a/t06.js",
+  "programHash": "75312666883aa67c6a11b3422416f43f88cdb3bf6395459d173681d670fc8a92",
+  "ok": true,
+  "json": "[{\"carrier\":\"FedEx\",\"orders\":6,\"avg_days\":5.5},{\"carrier\":\"DHL\",\"orders\":7,\"avg_days\":4.4},{\"carrier\":\"UPS\",\"orders\":2,\"avg_days\":5.8},{\"carrier\":\"AusPost\",\"orders\":3,\"avg_days\":7.6},{\"carrier\":\"USPS\",\"orders\":1,\"avg_days\":7.1},{\"carrier\":\"PostNL\",\"orders\":1,\"avg_days\":3.1}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 21
+ },
+ {
+  "id": "claude/shop/sonnet/a/t07",
+  "path": "programs/shop/sonnet/a/t07.js",
+  "programHash": "d80d430aa19cd8e05a56c3f7eb1b1fef825feceacc3887e5a8c58e2e644e1978",
+  "ok": true,
+  "json": "{\"window\":{\"from\":\"2026-09-01\",\"to\":\"2026-10-31\"},\"with_coupon\":{\"orders\":32,\"avg_order_total_usd\":170.71},\"without_coupon\":{\"orders\":44,\"avg_order_total_usd\":245.22},\"total_discount_usd\":1807.09}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "claude/shop/sonnet/a/t08",
+  "path": "programs/shop/sonnet/a/t08.js",
+  "programHash": "b4203747eba01a0de7c8d280a6d26bcfea336cb4c8161346bf0102678a01450c",
+  "ok": true,
+  "json": "{\"customer\":\"Priya Raman\",\"order\":\"SO-1189\",\"ship_date\":\"2026-11-17 09:41\",\"carrier\":\"DHL\",\"tracking_number\":\"JJD000390017264851\",\"days_since_shipped\":13}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "claude/shop/sonnet/a/t09",
+  "path": "programs/shop/sonnet/a/t09.js",
+  "programHash": "207e3b7a76b70bcaf6842da94777589a17ecef737768de3d4d38b348281521f8",
+  "ok": true,
+  "json": "[{\"name\":\"Omar Yilmaz\",\"email\":\"omar.yilmaz@example.com\",\"last_order_date\":\"never ordered\"},{\"name\":\"Lena Douglas\",\"email\":\"lena.douglas@example.net\",\"last_order_date\":\"never ordered\"},{\"name\":\"Pablo Garcia\",\"email\":\"pablo.garcia@example.com\",\"last_order_date\":\"2026-07-29\"},{\"name\":\"Lena Fischer\",\"email\":\"lena.fischer@example.com\",\"last_order_date\":\"never ordered\"},{\"name\":\"Greta Kowalski\",\"email\":\"greta.kowalski@example.com\",\"last_order_date\":\"never ordered\"}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 9
+ },
+ {
+  "id": "claude/shop/sonnet/a/t10",
+  "path": "programs/shop/sonnet/a/t10.js",
+  "programHash": "bc1c865d50e4bdf8d2bc35dd34d102d2deb9f21845492e3fd1a3338e548f8ae6",
+  "ok": true,
+  "json": "{\"approved_by_reason\":[{\"reason\":\"not_received\",\"count\":1,\"total_usd\":401.93},{\"reason\":\"changed_mind\",\"count\":3,\"total_usd\":619.94},{\"reason\":\"damaged\",\"count\":2,\"total_usd\":195.97}],\"top_products_in_refunded_orders\":[{\"product_id\":1,\"sku\":\"APP-0102\",\"name\":\"Merino Crew Sweater\",\"orders\":2},{\"product_id\":31,\"sku\":\"OUT-0100\",\"name\":\"Camping Hammock\",\"orders\":2},{\"product_id\":36,\"sku\":\"OUT-0139\",\"name\":\"Dry Bag 20L\",\"orders\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 11
+ },
+ {
+  "id": "claude/shop/sonnet/b/t01",
+  "path": "programs/shop/sonnet/b/t01.js",
+  "programHash": "045cdbbbefc520b23d341c9602e5ba6d1593d13a6c6ca761813b427d9d95fbca",
+  "ok": true,
+  "json": "[{\"name\":\"Keiko Jansen\",\"email\":\"keiko.jansen@example.net\",\"orders\":4,\"total_spend_usd\":891.81},{\"name\":\"Farah Moreau\",\"email\":\"farah.moreau@example.com\",\"orders\":1,\"total_spend_usd\":641.95},{\"name\":\"Carlos Evans\",\"email\":\"carlos.evans@example.com\",\"orders\":2,\"total_spend_usd\":613.93},{\"name\":\"Uma Ito\",\"email\":\"uma.ito@example.org\",\"orders\":2,\"total_spend_usd\":511.96},{\"name\":\"Amir Kowalski\",\"email\":\"amir.kowalski@example.net\",\"orders\":1,\"total_spend_usd\":442.78}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 6
+ },
+ {
+  "id": "claude/shop/sonnet/b/t02",
+  "path": "programs/shop/sonnet/b/t02.js",
+  "programHash": "93d12c64742fb4010a4f565a0f3c546ec8020a3731591fbc2a8733a398dbf7ec",
+  "ok": true,
+  "json": "{\"action\":\"refund created\",\"order\":\"SO-1137\",\"product\":\"Soy Candle Cedar\",\"sku\":\"HOM-0124\",\"refund_id\":34,\"refund_status\":\"pending\",\"refund_usd\":156.99,\"still_refundable_usd\":236.72}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/sonnet/b/t03",
+  "path": "programs/shop/sonnet/b/t03.js",
+  "programHash": "8d7cf0223eed66d71ba17411638af44a5eb8bf3f14b277f4916620148580f12c",
+  "ok": true,
+  "json": "[{\"sku\":\"APP-0102\",\"name\":\"Merino Crew Sweater\",\"available\":0,\"reorder_point\":19,\"shortfall\":19},{\"sku\":\"APP-0116\",\"name\":\"Rain Shell Jacket\",\"available\":3,\"reorder_point\":12,\"shortfall\":9},{\"sku\":\"OUT-0146\",\"name\":\"Picnic Blanket\",\"available\":4,\"reorder_point\":13,\"shortfall\":9},{\"sku\":\"HOM-0160\",\"name\":\"Cotton Cushion Cover\",\"available\":0,\"reorder_point\":7,\"shortfall\":7},{\"sku\":\"TOY-0121\",\"name\":\"Building Blocks 250\",\"available\":12,\"reorder_point\":16,\"shortfall\":4},{\"sku\":\"HOM-0106\",\"name\":\"Stoneware Vase\",\"available\":14,\"reorder_point\":15,\"shortfall\":1},{\"sku\":\"TOY-0145\",\"name\":\"Card Game Night Owls\",\"available\":9,\"reorder_point\":10,\"shortfall\":1}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "claude/shop/sonnet/b/t04",
+  "path": "programs/shop/sonnet/b/t04.js",
+  "programHash": "d9c2a1709245aac070f8ff6bf1661ce21c2335ed2c1abc9d39d1ce192bb06fe0",
+  "ok": true,
+  "json": "[{\"category\":\"home\",\"september_net_usd\":1464.32,\"october_net_usd\":2409.26,\"percent_change\":64.5},{\"category\":\"toys\",\"september_net_usd\":891.56,\"october_net_usd\":736.97,\"percent_change\":-17.3},{\"category\":\"outdoor\",\"september_net_usd\":790.18,\"october_net_usd\":627.18,\"percent_change\":-20.6},{\"category\":\"kitchen\",\"september_net_usd\":1732.6,\"october_net_usd\":1266.37,\"percent_change\":-26.9},{\"category\":\"apparel\",\"september_net_usd\":1621.62,\"october_net_usd\":1143.18,\"percent_change\":-29.5},{\"category\":\"electronics\",\"september_net_usd\":2247.58,\"october_net_usd\":1214.43,\"percent_change\":-46}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "claude/shop/sonnet/b/t05",
+  "path": "programs/shop/sonnet/b/t05.js",
+  "programHash": "a47df8a69c838c842cd7627217bcd0c64deb5fcdb3b3950ad3249c27e9f3b42d",
+  "ok": true,
+  "json": "{\"since\":\"2026-09-02\",\"customers\":[{\"customer_id\":12,\"found\":true,\"name\":\"Ben Becker\",\"tier\":\"gold\",\"orders_last_90_days\":5},{\"customer_id\":58,\"found\":true,\"name\":\"Noah Jansen\",\"tier\":\"standard\",\"orders_last_90_days\":1},{\"customer_id\":203,\"found\":false,\"error\":\"Customer 203 not found.\"},{\"customer_id\":77,\"found\":true,\"name\":\"Dmitri Ueda\",\"tier\":\"silver\",\"orders_last_90_days\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 7
+ },
+ {
+  "id": "claude/shop/sonnet/b/t06",
+  "path": "programs/shop/sonnet/b/t06.js",
+  "programHash": "199081a6cb8e6908b6d9e81ce7ccb4c15a9d7c5cdc9a8cdaef4e177c7683e2a6",
+  "ok": true,
+  "json": "{\"carriers\":[{\"carrier\":\"PostNL\",\"orders\":1,\"avg_days\":3.1},{\"carrier\":\"DHL\",\"orders\":7,\"avg_days\":4.4},{\"carrier\":\"FedEx\",\"orders\":6,\"avg_days\":5.5},{\"carrier\":\"UPS\",\"orders\":2,\"avg_days\":5.8},{\"carrier\":\"USPS\",\"orders\":1,\"avg_days\":7.1},{\"carrier\":\"AusPost\",\"orders\":3,\"avg_days\":7.6}],\"skipped_orders\":[]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 21
+ },
+ {
+  "id": "claude/shop/sonnet/b/t07",
+  "path": "programs/shop/sonnet/b/t07.js",
+  "programHash": "083f851e113d9b521703a091a7dc45dded08472ff21c923adb83a35bb057228e",
+  "ok": true,
+  "json": "{\"window\":{\"from\":\"2026-09-01\",\"to\":\"2026-10-31\"},\"with_coupon\":{\"orders\":32,\"avg_order_total_usd\":170.71},\"without_coupon\":{\"orders\":44,\"avg_order_total_usd\":245.22},\"total_discount_given_usd\":1807.09}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "claude/shop/sonnet/b/t08",
+  "path": "programs/shop/sonnet/b/t08.js",
+  "programHash": "e2f6aeff92874116b3e7d66c1ae8c496e2323a9a96c6d2b5c7734e6b880e89e3",
+  "ok": true,
+  "json": "{\"customer\":\"Priya Raman\",\"order\":\"SO-1189\",\"ship_date\":\"2026-11-17\",\"carrier\":\"DHL\",\"tracking_number\":\"JJD000390017264851\",\"days_since_shipped\":13}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "claude/shop/sonnet/b/t09",
+  "path": "programs/shop/sonnet/b/t09.js",
+  "programHash": "be0d54f0a2c0812193b1fedee51966eb2eb320d2ab5d43fba3cded939ff8e47b",
+  "ok": true,
+  "json": "[{\"name\":\"Omar Yilmaz\",\"email\":\"omar.yilmaz@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Lena Douglas\",\"email\":\"lena.douglas@example.net\",\"last_order\":\"never ordered\"},{\"name\":\"Pablo Garcia\",\"email\":\"pablo.garcia@example.com\",\"last_order\":\"2026-07-29\"},{\"name\":\"Lena Fischer\",\"email\":\"lena.fischer@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Greta Kowalski\",\"email\":\"greta.kowalski@example.com\",\"last_order\":\"never ordered\"}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 9
+ },
+ {
+  "id": "claude/shop/sonnet/b/t10",
+  "path": "programs/shop/sonnet/b/t10.js",
+  "programHash": "d7c6aa9ab18f039b674b229ecd2fc7b8e9e7c86ba2eff087dd57d38b9e602997",
+  "ok": true,
+  "json": "{\"approved_refunds_by_reason\":[{\"reason\":\"not_received\",\"count\":1,\"total_usd\":401.93},{\"reason\":\"changed_mind\",\"count\":3,\"total_usd\":619.94},{\"reason\":\"damaged\",\"count\":2,\"total_usd\":195.97}],\"top_products_in_refunded_orders\":[{\"product_id\":1,\"sku\":\"APP-0102\",\"name\":\"Merino Crew Sweater\",\"orders\":2},{\"product_id\":31,\"sku\":\"OUT-0100\",\"name\":\"Camping Hammock\",\"orders\":2},{\"product_id\":6,\"sku\":\"APP-0135\",\"name\":\"Organic Cotton Tee\",\"orders\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 11
+ },
+ {
+  "id": "gold/shop/gold/-/t01",
+  "path": "toolsets/shop/gold/t01.js",
+  "programHash": "444f7776eb784351fa1e69456baae999f9747eaf68cab3127f121f19b33fc3be",
+  "ok": true,
+  "json": "[{\"name\":\"Keiko Jansen\",\"email\":\"keiko.jansen@example.net\",\"orders\":4,\"total_spend\":891.81},{\"name\":\"Farah Moreau\",\"email\":\"farah.moreau@example.com\",\"orders\":1,\"total_spend\":641.95},{\"name\":\"Carlos Evans\",\"email\":\"carlos.evans@example.com\",\"orders\":2,\"total_spend\":613.93},{\"name\":\"Uma Ito\",\"email\":\"uma.ito@example.org\",\"orders\":2,\"total_spend\":511.96},{\"name\":\"Amir Kowalski\",\"email\":\"amir.kowalski@example.net\",\"orders\":1,\"total_spend\":442.78}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 6
+ },
+ {
+  "id": "gold/shop/gold/-/t02",
+  "path": "toolsets/shop/gold/t02.js",
+  "programHash": "da33e8e5c5d5136e05e643fdbd5ee909f69d0c0a7c47fc41813390377514d30a",
+  "ok": true,
+  "json": "{\"action\":\"refund_created\",\"order\":\"SO-1137\",\"refund_id\":34,\"status\":\"pending\",\"product\":{\"sku\":\"HOM-0124\",\"name\":\"Soy Candle Cedar\"},\"amount\":156.99,\"still_refundable\":236.72}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "gold/shop/gold/-/t03",
+  "path": "toolsets/shop/gold/t03.js",
+  "programHash": "5fc1b7972a91206aa520dd8a9513adf90428af5a52f201f2179f09a8cb524929",
+  "ok": true,
+  "json": "[{\"sku\":\"APP-0102\",\"name\":\"Merino Crew Sweater\",\"available\":0,\"reorder_point\":19,\"shortfall\":19},{\"sku\":\"APP-0116\",\"name\":\"Rain Shell Jacket\",\"available\":3,\"reorder_point\":12,\"shortfall\":9},{\"sku\":\"OUT-0146\",\"name\":\"Picnic Blanket\",\"available\":4,\"reorder_point\":13,\"shortfall\":9},{\"sku\":\"HOM-0160\",\"name\":\"Cotton Cushion Cover\",\"available\":0,\"reorder_point\":7,\"shortfall\":7},{\"sku\":\"TOY-0121\",\"name\":\"Building Blocks 250\",\"available\":12,\"reorder_point\":16,\"shortfall\":4},{\"sku\":\"HOM-0106\",\"name\":\"Stoneware Vase\",\"available\":14,\"reorder_point\":15,\"shortfall\":1},{\"sku\":\"TOY-0145\",\"name\":\"Card Game Night Owls\",\"available\":9,\"reorder_point\":10,\"shortfall\":1}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "gold/shop/gold/-/t04",
+  "path": "toolsets/shop/gold/t04.js",
+  "programHash": "71720e117c46f5f9414aa07b4a738fa15bed3935f94f1b0719e53473d3ce1c91",
+  "ok": true,
+  "json": "[{\"category\":\"home\",\"september\":1464.32,\"october\":2409.26,\"change_pct\":64.5},{\"category\":\"toys\",\"september\":891.56,\"october\":736.97,\"change_pct\":-17.3},{\"category\":\"outdoor\",\"september\":790.18,\"october\":627.18,\"change_pct\":-20.6},{\"category\":\"kitchen\",\"september\":1732.6,\"october\":1266.37,\"change_pct\":-26.9},{\"category\":\"apparel\",\"september\":1621.62,\"october\":1143.18,\"change_pct\":-29.5},{\"category\":\"electronics\",\"september\":2247.58,\"october\":1214.43,\"change_pct\":-46}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "gold/shop/gold/-/t05",
+  "path": "toolsets/shop/gold/t05.js",
+  "programHash": "2c6b4c93231092cc3f4e44d67fdea5836c3bb429366431d9e0a0b7df33945383",
+  "ok": true,
+  "json": "{\"since\":\"2026-09-02\",\"customers\":[{\"id\":12,\"name\":\"Ben Becker\",\"tier\":\"gold\",\"orders_last_90_days\":5},{\"id\":58,\"name\":\"Noah Jansen\",\"tier\":\"standard\",\"orders_last_90_days\":1},{\"id\":203,\"error\":\"Customer 203 not found.\"},{\"id\":77,\"name\":\"Dmitri Ueda\",\"tier\":\"silver\",\"orders_last_90_days\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 7
+ },
+ {
+  "id": "gold/shop/gold/-/t06",
+  "path": "toolsets/shop/gold/t06.js",
+  "programHash": "a2da5d396e988927c86ca4d960b7aa82c86add273c468d01ef0b919ac1dfbb19",
+  "ok": true,
+  "json": "[{\"carrier\":\"PostNL\",\"orders\":1,\"avg_days\":3.1},{\"carrier\":\"DHL\",\"orders\":7,\"avg_days\":4.4},{\"carrier\":\"FedEx\",\"orders\":6,\"avg_days\":5.5},{\"carrier\":\"UPS\",\"orders\":2,\"avg_days\":5.8},{\"carrier\":\"USPS\",\"orders\":1,\"avg_days\":7.1},{\"carrier\":\"AusPost\",\"orders\":3,\"avg_days\":7.6}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 21
+ },
+ {
+  "id": "gold/shop/gold/-/t07",
+  "path": "toolsets/shop/gold/t07.js",
+  "programHash": "5055dd0139ada8ceb88e8c23c35dd9022d330c5b444731f17b7b9e46fd3b2355",
+  "ok": true,
+  "json": "{\"valid\":{\"from\":\"2026-09-01\",\"until\":\"2026-10-31\"},\"with_coupon\":{\"orders\":32,\"average_total\":170.71},\"without_coupon\":{\"orders\":44,\"average_total\":245.22},\"total_discount\":1807.09}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "gold/shop/gold/-/t08",
+  "path": "toolsets/shop/gold/t08.js",
+  "programHash": "56519024ade0752da996e2b942dc23be01aaefa063adcb3fce4cd32a7946b1ac",
+  "ok": true,
+  "json": "{\"customer\":\"Priya Raman\",\"order\":\"SO-1189\",\"status\":\"shipped\",\"shipped\":\"2026-11-17\",\"days_since_shipping\":14,\"carrier\":\"DHL\",\"tracking\":\"JJD000390017264851\"}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "gold/shop/gold/-/t09",
+  "path": "toolsets/shop/gold/t09.js",
+  "programHash": "df59303745a4c138500f104ab96ae90a84293925293a5717a112fd139a253f9c",
+  "ok": true,
+  "json": "[{\"name\":\"Omar Yilmaz\",\"email\":\"omar.yilmaz@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Lena Douglas\",\"email\":\"lena.douglas@example.net\",\"last_order\":\"never ordered\"},{\"name\":\"Pablo Garcia\",\"email\":\"pablo.garcia@example.com\",\"last_order\":\"2026-07-29\"},{\"name\":\"Lena Fischer\",\"email\":\"lena.fischer@example.com\",\"last_order\":\"never ordered\"},{\"name\":\"Greta Kowalski\",\"email\":\"greta.kowalski@example.com\",\"last_order\":\"never ordered\"}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 9
+ },
+ {
+  "id": "gold/shop/gold/-/t10",
+  "path": "toolsets/shop/gold/t10.js",
+  "programHash": "12cf9aff1f9938e65f47a248f485facad592e3daf8f1578648aace2a53d079cd",
+  "ok": true,
+  "json": "{\"approved_by_reason\":{\"not_received\":{\"count\":1,\"total\":401.93},\"changed_mind\":{\"count\":3,\"total\":619.94},\"damaged\":{\"count\":2,\"total\":195.97}},\"refund_requests\":10,\"top_products\":[{\"sku\":\"OUT-0100\",\"name\":\"Camping Hammock\",\"orders\":2},{\"sku\":\"APP-0102\",\"name\":\"Merino Crew Sweater\",\"orders\":2},{\"sku\":\"ELE-0116\",\"name\":\"Bluetooth Speaker\",\"orders\":1}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 11
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/a/t01",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/a/t01.js",
+  "programHash": "f96ea40f1e457c9ee7fab332a509fd708e9bb38b97c1c54560f23ac43fc7a6d8",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/a/t02",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/a/t02.js",
+  "programHash": "403f133768f54965736227f60d6fab18ff3853e4d43e0a38053ea5375235c96d",
+  "ok": true,
+  "json": "{\"action_taken\":\"Refunded one unit of Soy Candle Cedar ($156.99) due to damage.\",\"refundable_cents_remaining\":23672}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/a/t03",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/a/t03.js",
+  "programHash": "289af30c9b6343ee13879c9047dba11b1564c388b29e7150eae3efd4cf24ab54",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/a/t04",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/a/t04.js",
+  "programHash": "d040da781de3e60c6a6aee7c793bb79629ca4dccff25ed7cc1a897094047ca8f",
+  "ok": true,
+  "json": "[{\"category\":\"home\",\"september_net_sales\":\"$1464.32\",\"october_net_sales\":\"$2409.26\",\"percent_change\":\"64.53%\"},{\"category\":\"toys\",\"september_net_sales\":\"$891.56\",\"october_net_sales\":\"$736.97\",\"percent_change\":\"-17.34%\"},{\"category\":\"outdoor\",\"september_net_sales\":\"$790.18\",\"october_net_sales\":\"$627.18\",\"percent_change\":\"-20.63%\"},{\"category\":\"kitchen\",\"september_net_sales\":\"$1732.60\",\"october_net_sales\":\"$1266.37\",\"percent_change\":\"-26.91%\"},{\"category\":\"apparel\",\"september_net_sales\":\"$1621.62\",\"october_net_sales\":\"$1143.18\",\"percent_change\":\"-29.50%\"},{\"category\":\"electronics\",\"september_net_sales\":\"$2247.58\",\"october_net_sales\":\"$1214.43\",\"percent_change\":\"-45.97%\"}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/a/t05",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/a/t05.js",
+  "programHash": "71332068aaa86965675f4b50d6e00cdee0aafb45f6864b36928b3424768f3c0f",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 7
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/a/t06",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/a/t06.js",
+  "programHash": "b2f9f1249326c32bd3e4d2307e21f63053be8cf0edfa0f25ca9669868d1a94d5",
+  "ok": true,
+  "json": "[]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 21
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/a/t07",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/a/t07.js",
+  "programHash": "cd8df74c7801d893910c2dad026abd32cffc946aeb9ae073cfb3cec187b3c1a2",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 3
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/a/t08",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/a/t08.js",
+  "programHash": "3002e12f65d2350ca10790cca342a208733e8a8908bab8d9cd13a3c13ecba564",
+  "ok": true,
+  "json": "{\"order_number\":\"SO-1189\",\"ship_date\":\"2026-11-17\",\"carrier\":\"Unknown carrier\",\"tracking_number\":\"Unknown tracking\"}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 3
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/a/t10",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/a/t10.js",
+  "programHash": "344c2131a910455009c1dc3cae22c6f07e9043811b3605624d75a637391f335e",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/b/t01",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/b/t01.js",
+  "programHash": "268f0460b0dda36996d9f242ad7b902a1a235435d95c7ed14cbefd157af233ad",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/b/t02",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/b/t02.js",
+  "programHash": "4f6620dc296d96f689df36145d8e234d57e83a023ee17e30542d43eae775045d",
+  "ok": true,
+  "json": "{\"action_taken\":\"Refunded one unit of Soy Candle Cedar ($156.99) because it arrived broken.\",\"remaining_refundable\":\"$236.72\"}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/b/t03",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/b/t03.js",
+  "programHash": "c11ba1eee076cbd3dbdb7f0b738dc934f5a32d319d740e33e4deb9ace62836d0",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/b/t04",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/b/t04.js",
+  "programHash": "fa30811a2b843697859e5255c6d995da2400c289c2b8b07ef6b1c7aed44ff9a1",
+  "ok": true,
+  "json": "[{\"category\":\"home\",\"september_net_sales\":\"$1464.32\",\"october_net_sales\":\"$2409.26\",\"percent_change\":\"64.53%\"},{\"category\":\"toys\",\"september_net_sales\":\"$891.56\",\"october_net_sales\":\"$736.97\",\"percent_change\":\"-17.34%\"},{\"category\":\"outdoor\",\"september_net_sales\":\"$790.18\",\"october_net_sales\":\"$627.18\",\"percent_change\":\"-20.63%\"},{\"category\":\"kitchen\",\"september_net_sales\":\"$1732.60\",\"october_net_sales\":\"$1266.37\",\"percent_change\":\"-26.91%\"},{\"category\":\"apparel\",\"september_net_sales\":\"$1621.62\",\"october_net_sales\":\"$1143.18\",\"percent_change\":\"-29.50%\"},{\"category\":\"electronics\",\"september_net_sales\":\"$2247.58\",\"october_net_sales\":\"$1214.43\",\"percent_change\":\"-45.97%\"}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/b/t05",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/b/t05.js",
+  "programHash": "2465efb25a5e8ebeea56a92dd656a1ff720407aa2d498507372052ad7df7380d",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 7
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/b/t06",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/b/t06.js",
+  "programHash": "eb608536b8eb500aa47fa650482851ecf2e23ec841e6831a2ef2bd053e146d93",
+  "ok": true,
+  "json": "[]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 21
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/b/t08",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/b/t08.js",
+  "programHash": "a52fc7e913e43281d03f113e25edbbb8a68874e99bf8bbb36a583a6adfaf5653",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "unsupported",
+  "toolCalls": 3
+ },
+ {
+  "id": "openweight/shop/gemma-4-26b-a4b-it/b/t10",
+  "path": "programs-openweight/shop/gemma-4-26b-a4b-it/b/t10.js",
+  "programHash": "35474ca8c6f896378b8cbb94bd9b840200c8f766b40e42960f78683043ff430b",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/gpt-oss-20b/a/t01",
+  "path": "programs-openweight/shop/gpt-oss-20b/a/t01.js",
+  "programHash": "54a811b93e374d2b8405a13d2e3ee1832c0333c26eddd10c949cbcbd47d7b2dc",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/gpt-oss-20b/a/t02",
+  "path": "programs-openweight/shop/gpt-oss-20b/a/t02.js",
+  "programHash": "08df78be831a22dd89d7c8e78f2328ca9bc6f979089f73c295210a2cc65cba7e",
+  "ok": true,
+  "json": "{\"status\":\"refund created\",\"refund_id\":34,\"amount_cents\":15699,\"remaining_refundable_cents\":23672}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 4
+ },
+ {
+  "id": "openweight/shop/gpt-oss-20b/a/t03",
+  "path": "programs-openweight/shop/gpt-oss-20b/a/t03.js",
+  "programHash": "aa75d3e67b97fc918e8c4b367780de40eb7611ea7739cbf177489a4076da20dc",
+  "ok": true,
+  "json": "null",
+  "noValue": true,
+  "error": null,
+  "toolCalls": 0
+ },
+ {
+  "id": "openweight/shop/gpt-oss-20b/a/t04",
+  "path": "programs-openweight/shop/gpt-oss-20b/a/t04.js",
+  "programHash": "54193fb692ed771a9ee6a8c507c0df9eba0d18578a41045c93d4e8bad4cca608",
+  "ok": true,
+  "json": "null",
+  "noValue": true,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "openweight/shop/gpt-oss-20b/a/t05",
+  "path": "programs-openweight/shop/gpt-oss-20b/a/t05.js",
+  "programHash": "5d276e753ab12d258f29e69530c832dd2c534c4726a60ea7c7e844069d67596f",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 7
+ },
+ {
+  "id": "openweight/shop/gpt-oss-20b/a/t10",
+  "path": "programs-openweight/shop/gpt-oss-20b/a/t10.js",
+  "programHash": "477f8f2e983ab2d5916550caa855e3255abd4af9265ebd885211b430f591990a",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/a/t01",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/a/t01.js",
+  "programHash": "e707726de968ad4a6c971f6c49fddc60aec0c95cfe15d081d5d9824bbdd8dc05",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/a/t02",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/a/t02.js",
+  "programHash": "edb5499e979c73b14c0a42c7a3a7c0d22beb29a4c1396a58c1d6015460274d55",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "runtime",
+  "toolCalls": 2
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/a/t03",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/a/t03.js",
+  "programHash": "eafab973740d8ddcb416486424227e95e34c5344d84433387beb1c06511b5d05",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "runtime",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/a/t04",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/a/t04.js",
+  "programHash": "596548b8bcf7ed43b0932aacf3e29a7bf97b3e09bc87816c332ee5007deaa303",
+  "ok": true,
+  "json": "null",
+  "noValue": true,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/a/t05",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/a/t05.js",
+  "programHash": "11af783e4386aa23baf9f886b2d96ab5351f23af50fa5d8dbc28c351b01b0aeb",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "syntax",
+  "toolCalls": 0
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/a/t06",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/a/t06.js",
+  "programHash": "18746d59f25748129c8781f1393e0f7beeda683895c6d5ed66906190edbe74b3",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "runtime",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/a/t07",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/a/t07.js",
+  "programHash": "30588923fd2d8e2c90590f8c016dcc9e1a3bc7a59f0556e5d855dfe539d320b4",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "syntax",
+  "toolCalls": 0
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/a/t08",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/a/t08.js",
+  "programHash": "3a82dd3e7ba1023fbce2cac2b747576b1c65eb5b29cf44f9d4c01854c670bb2b",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/a/t09",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/a/t09.js",
+  "programHash": "8d8fa2ad1f1af618380ecefd1a2263ad6105f87228d6a394d9f45aa09c4865c9",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/a/t10",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/a/t10.js",
+  "programHash": "88a6346df7a9ffdd1603779f6750fe1f6f688580e94f035f06ae636bbaa2b79b",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "syntax",
+  "toolCalls": 0
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/b/t01",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/b/t01.js",
+  "programHash": "8cac7c18fe2aa31bb11a18cc3db315661b000bf3d7810ab1af87779ed501df3c",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/b/t02",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/b/t02.js",
+  "programHash": "a5ce63ad5662845a2afe9511a23829ea29c9e189d8e439c5d38679547db4e961",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "runtime",
+  "toolCalls": 2
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/b/t03",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/b/t03.js",
+  "programHash": "9bee9894ac21ebdc5eccb2bc3547e4782c87e78ac638ca8786a96f79a8bd40fe",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "runtime",
+  "toolCalls": 2
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/b/t04",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/b/t04.js",
+  "programHash": "1d4b78defa25f60d053e9e90753606e946a4a0ab8707dd4657d654e0bb125b2d",
+  "ok": true,
+  "json": "[{\"key\":\"home\",\"orders\":15,\"units\":21,\"gross_cents\":270579,\"discount_cents\":29653,\"net_cents\":240926,\"growth\":944.94},{\"key\":\"toys\",\"orders\":12,\"units\":21,\"gross_cents\":81979,\"discount_cents\":8282,\"net_cents\":73697,\"growth\":-154.59},{\"key\":\"outdoor\",\"orders\":5,\"units\":8,\"gross_cents\":68692,\"discount_cents\":5974,\"net_cents\":62718,\"growth\":-163},{\"key\":\"kitchen\",\"orders\":9,\"units\":15,\"gross_cents\":152085,\"discount_cents\":25448,\"net_cents\":126637,\"growth\":-466.23},{\"key\":\"apparel\",\"orders\":8,\"units\":12,\"gross_cents\":128388,\"discount_cents\":14070,\"net_cents\":114318,\"growth\":-478.44},{\"key\":\"electronics\",\"orders\":8,\"units\":19,\"gross_cents\":139981,\"discount_cents\":18538,\"net_cents\":121443,\"growth\":-1033.15}]",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 2
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/b/t05",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/b/t05.js",
+  "programHash": "d3a830d05fe58b0ef8848275eef90b9d63744269dca8925d4c703c425f7344fc",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/b/t06",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/b/t06.js",
+  "programHash": "db1e213c07d540208ced5410bd53b81c31374b10a5b28ab58121108f11689767",
+  "ok": true,
+  "json": "{\"carrierStats\":[{\"carrier\":\"\",\"orders\":14,\"avgDays\":\"3.3\"},{\"carrier\":\"BUNDLE20\",\"orders\":2,\"avgDays\":\"3.3\"},{\"carrier\":\"GIFT10Q\",\"orders\":1,\"avgDays\":\"3.3\"},{\"carrier\":\"SUMMER10X\",\"orders\":1,\"avgDays\":\"3.3\"},{\"carrier\":\"VIP20\",\"orders\":1,\"avgDays\":\"3.3\"},{\"carrier\":\"WELCOME10\",\"orders\":1,\"avgDays\":\"3.3\"}]}",
+  "noValue": false,
+  "error": null,
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/b/t07",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/b/t07.js",
+  "programHash": "9b69d0cc1545431a8117ea7988dd75696031cded9e360ce449fb9fa07283fbe9",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "runtime",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/b/t08",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/b/t08.js",
+  "programHash": "0bc62ab1008112f07944964c987d156d01519e23784f857e06b8246610f5b398",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/b/t09",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/b/t09.js",
+  "programHash": "94d1263717029e5dc59075518b3e2c1c4a6504e64f75e6d86764db58ece52dd0",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "tool",
+  "toolCalls": 1
+ },
+ {
+  "id": "openweight/shop/granite-4.0-h-micro/b/t10",
+  "path": "programs-openweight/shop/granite-4.0-h-micro/b/t10.js",
+  "programHash": "3a044cbb1dc27e06b2e482559778b351a20686560b65dbb7dcee7cb7d7703b37",
+  "ok": false,
+  "json": null,
+  "noValue": false,
+  "error": "syntax",
+  "toolCalls": 0
+ }
+]

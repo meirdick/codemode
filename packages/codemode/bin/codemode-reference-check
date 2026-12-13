@@ -1,0 +1,59 @@
+#!/usr/bin/env php
+<?php
+
+// Runs every conformance case on the reference harness (reference/run-node.mjs) and fails when a
+// case and the reference disagree (SPEC.md rule 16.6). Needs node 26.13 on the PATH.
+//
+// Usage: codemode-reference-check [--node /path/to/node] [case-name ...]
+
+declare(strict_types=1);
+
+foreach ([__DIR__.'/../vendor/autoload.php', __DIR__.'/../../../autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+
+        break;
+    }
+}
+
+use CodeMode\Testing\ConformanceCases;
+use CodeMode\Testing\ReferenceRunner;
+
+$arguments = array_slice($argv, 1);
+$node = 'node';
+$only = [];
+
+for ($i = 0; $i < count($arguments); $i++) {
+    if ($arguments[$i] === '--node') {
+        $node = $arguments[++$i] ?? 'node';
+    } else {
+        $only[] = $arguments[$i];
+    }
+}
+
+$cases = array_values(array_filter(ConformanceCases::all(), fn ($case) => $only === [] || in_array($case->name, $only, true)));
+$failed = 0;
+$start = microtime(true);
+
+foreach ($cases as $case) {
+    $lines = $case->check(fn () => new ReferenceRunner($node));
+    $tag = $case->handWritten === '' ? '' : " (hand-written: {$case->handWritten})";
+
+    if ($lines === []) {
+        fwrite(STDOUT, "pass {$case->name}{$tag}\n");
+
+        continue;
+    }
+
+    $failed++;
+    fwrite(STDOUT, "FAIL {$case->name}{$tag}\n");
+
+    foreach ($lines as $line) {
+        fwrite(STDOUT, "     {$line}\n");
+    }
+}
+
+$seconds = round(microtime(true) - $start, 1);
+fwrite(STDOUT, sprintf("%d cases, %d pass, %d fail, %.1f s\n", count($cases), count($cases) - $failed, $failed, $seconds));
+
+exit($failed === 0 ? 0 : 1);
