@@ -117,7 +117,7 @@ function leakyRunner(string ...$names): CodeRunner
         /** @param list<string> $names */
         public function __construct(private readonly CodeRunner $runner, private readonly array $names) {}
 
-        public function run(string $source, ToolBridge $bridge, ?Limits $limits = null, ?RunInputs $inputs = null): RunResult
+        public function run(string $source, ToolBridge $bridge, ?Limits $limits = null, ?RunInputs $inputs = null, mixed $input = null): RunResult
         {
             $leaky = new class($bridge, $this->names) implements ToolBridge
             {

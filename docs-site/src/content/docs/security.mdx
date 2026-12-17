@@ -40,6 +40,8 @@ Never rely on JavaScript-side errors for authorization. The host *bridge* (`Host
 | `cloudflare` | Fresh Dynamic Worker isolate per run on Cloudflare's multi-tenant edge, completely off your servers. | Strongest compute isolation; tool results traverse an encrypted connection to your Cloudflare account during execution. |
 | `sandbox` | The `process` engine, with its seccomp filter and limits, in a new Docker or Podman container per run: `--network none`, `--read-only`, `--cap-drop ALL`, `no-new-privileges`, a non-root user, `--ipc none`, and pids, memory (no swap), and CPU limits. The only writable path is a 16 MiB `noexec` tmpfs. | Linux x86_64 only. The container shares the host kernel, so a kernel or container runtime bug is a way out. Each run pays the container start (about 150 to 350 ms). Rootful Docker without `userns-remap` and gVisor are not tested. See [Sandbox runner](/runners/sandbox/). |
 
+The interpreter is the default because a model-written program can run on a host that has no binary to install. It is the wrong runner for a script a customer stored. Use `process` or `sandbox` for that code. A write tool placed under `CodeMode` runs with no approval stop: keep writes out of that list, or accept that the program calls them.
+
 For hostile untrusted code that you must keep on-premises, isolate execution inside a dedicated virtual machine or microVM.
 
 ## Secrets and token handling

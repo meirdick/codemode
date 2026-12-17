@@ -8,6 +8,8 @@ sidebar:
 
 The `interpreter` runner (`codemode/interpreter`) is the default driver installed with `codemode/laravel-mcp` and `codemode/laravel-ai`. It executes programs in a pure-PHP tree-walking JavaScript interpreter inside your Laravel process, requiring zero external binaries, containers, or sidecar services.
 
+Use it for programs the model writes. A script a customer saved should run on the [process runner](/runners/process/) or the [sandbox runner](/runners/sandbox/), which keep the program out of the app process.
+
 ## Setup and configuration
 
 No installation step is required. `CODEMODE_RUNNER=interpreter` is active by default, and `php artisan codemode:runners` verifies it immediately.

@@ -21,7 +21,7 @@ final class StopRunner implements CodeRunner
 {
     public function __construct(private readonly CodeRunner $runner) {}
 
-    public function run(string $source, ToolBridge $bridge, ?Limits $limits = null, ?RunInputs $inputs = null): RunResult
+    public function run(string $source, ToolBridge $bridge, ?Limits $limits = null, ?RunInputs $inputs = null, mixed $input = null): RunResult
     {
         $stopping = new class($bridge) implements ToolBridge
         {

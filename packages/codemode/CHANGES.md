@@ -4,6 +4,10 @@ This file records the changes to the shared contract (SPEC.md and the conformanc
 
 ## Version 1
 
+### 0.2.0
+
+- D68, breaking. `CodeRunner::run()` takes `mixed $input = null` as its last argument. The program reads it as the frozen global `input`. Null is JSON null. A value that is not JSON data throws `InvalidArgumentException`. A value nested more than 500 levels ends the run with `limit` before the program starts. Process protocol 3. Loader protocol `loader-5/harness-5`. `Contract::VERSION` stays 1.
+
 ### Core API
 
 - D01, breaking. `CodeRunner::run()` takes `?RunInputs $inputs` as a fourth argument. `CodeMode\Contract::VERSION = 1`. Runner packages require `codemode/codemode: ^1.0`. One class per file; `src/Core.php` is removed.

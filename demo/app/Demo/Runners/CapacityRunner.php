@@ -20,7 +20,7 @@ use CodeMode\RunResult;
  */
 final class CapacityRunner implements CodeRunner
 {
-    public function run(string $source, ToolBridge $bridge, ?Limits $limits = null, ?RunInputs $inputs = null): RunResult
+    public function run(string $source, ToolBridge $bridge, ?Limits $limits = null, ?RunInputs $inputs = null, mixed $input = null): RunResult
     {
         throw new RunnerUnavailable('demo-capacity', RunnerFault::Capacity, 'the demo runner refuses every run (codemode:failures).');
     }

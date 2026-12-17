@@ -24,7 +24,7 @@ function scriptedRunner(array $results, array $calls = []): CodeRunner
 
         public function __construct(private array $results, private array $calls) {}
 
-        public function run(string $source, ToolBridge $bridge, ?Limits $limits = null, ?RunInputs $inputs = null): RunResult
+        public function run(string $source, ToolBridge $bridge, ?Limits $limits = null, ?RunInputs $inputs = null, mixed $input = null): RunResult
         {
             foreach ($this->calls as [$name, $arguments]) {
                 try {

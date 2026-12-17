@@ -19,5 +19,5 @@ interface CodeRunner
      * @throws RunAborted when the bridge stops the run (rule 4.8)
      * @throws \Throwable any other Throwable from the bridge, as it is (rule 4.8)
      */
-    public function run(string $source, ToolBridge $bridge, ?Limits $limits = null, ?RunInputs $inputs = null): RunResult;
+    public function run(string $source, ToolBridge $bridge, ?Limits $limits = null, ?RunInputs $inputs = null, mixed $input = null): RunResult;
 }

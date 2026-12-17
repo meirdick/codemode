@@ -29,7 +29,7 @@ final class Profile
         'Float16Array', 'DataView', 'Map', 'BigInt', 'Set', 'Iterator', 'WeakMap', 'WeakSet', 'Proxy', 'Reflect',
         'FinalizationRegistry', 'WeakRef', 'decodeURI', 'decodeURIComponent', 'encodeURI', 'encodeURIComponent',
         'escape', 'unescape', 'isFinite', 'isNaN', 'console', 'SuppressedError', 'DisposableStack',
-        'AsyncDisposableStack', 'structuredClone', 'tools',
+        'AsyncDisposableStack', 'structuredClone', 'tools', 'input',
     ];
 
     /**

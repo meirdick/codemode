@@ -13,6 +13,7 @@ use CodeMode\HostValue;
 use CodeMode\Json;
 use CodeMode\Limits;
 use CodeMode\NoCoreDump;
+use CodeMode\ProgramInput;
 use CodeMode\RunError;
 use CodeMode\RunInputs;
 use CodeMode\RunnerFault;
@@ -39,10 +40,14 @@ final class ReferenceRunner implements CodeRunner
         return dirname(__DIR__, 2).'/reference/run-node.mjs';
     }
 
-    public function run(string $source, ToolBridge $bridge, ?Limits $limits = null, ?RunInputs $inputs = null): RunResult
+    public function run(string $source, ToolBridge $bridge, ?Limits $limits = null, ?RunInputs $inputs = null, mixed $input = null): RunResult
     {
         $limits ??= new Limits;
         $inputs = ($inputs ?? new RunInputs)->resolve();
+        $inputJson = ProgramInput::encode($input);
+        if (ProgramInput::tooDeep($inputJson)) {
+            return ProgramInput::limit($inputs);
+        }
         $names = array_map(fn (ToolDefinition $tool): string => $tool->name, $bridge->definitions());
 
         $program = tempnam(sys_get_temp_dir(), 'codemode-reference-');
@@ -51,14 +56,19 @@ final class ReferenceRunner implements CodeRunner
         if ($program === false || $errors === false) {
             throw new RunnerUnavailable('reference', RunnerFault::Misconfigured, 'cannot write a temporary file.');
         }
-
         file_put_contents($program, $source);
+        $inputFile = tempnam(sys_get_temp_dir(), 'codemode-input-');
+        if ($inputFile === false) {
+            throw new RunnerUnavailable('reference', RunnerFault::Misconfigured, 'cannot write a temporary file.');
+        }
+        file_put_contents($inputFile, $inputJson);
 
         $command = [
             $this->node, $this->script ?? self::script(), $program, '--bridge', 'stdio', '--tool-names', implode(',', $names),
             '--timeout-ms', (string) $limits->timeoutMs, '--max-tool-calls', (string) $limits->maxToolCalls,
             '--max-output-bytes', (string) $limits->maxOutputBytes, '--max-memory-bytes', (string) $limits->maxMemoryBytes,
             '--now-ms', (string) $inputs->nowMs, '--seed', (string) $inputs->seed,
+            '--input-file', $inputFile,
         ];
 
         $env = array_filter(getenv(), fn (string $key): bool => ! str_starts_with($key, 'LC_'), ARRAY_FILTER_USE_KEY);
@@ -71,6 +81,7 @@ final class ReferenceRunner implements CodeRunner
         if (! is_resource($process)) {
             @unlink($program);
             @unlink($errors);
+            @unlink($inputFile);
 
             throw new RunnerUnavailable('reference', RunnerFault::NotInstalled, "cannot start {$this->node}.");
         }
@@ -121,13 +132,13 @@ final class ReferenceRunner implements CodeRunner
             // Rule 4.8: RunAborted or another Throwable from the bridge stops the run and is thrown again.
             @fwrite($pipes[0], "{\"abort\":true}\n");
             proc_terminate($process);
-            $this->close($process, $pipes, $program, $errors);
+            $this->close($process, $pipes, $program, $errors, $inputFile);
 
             throw $e;
         }
 
         $stderr = trim((string) @file_get_contents($errors));
-        $status = $this->close($process, $pipes, $program, $errors);
+        $status = $this->close($process, $pipes, $program, $errors, $inputFile);
 
         if (! is_array($outcome)) {
             $reason = match (true) {
@@ -188,7 +199,7 @@ final class ReferenceRunner implements CodeRunner
      * @param  resource  $process
      * @param  array<int, resource>  $pipes
      */
-    private function close($process, array $pipes, string $program, string $errors): int
+    private function close($process, array $pipes, string $program, string $errors, string $inputFile): int
     {
         foreach ($pipes as $pipe) {
             if (is_resource($pipe)) {
@@ -199,6 +210,7 @@ final class ReferenceRunner implements CodeRunner
         $status = proc_close($process);
         @unlink($program);
         @unlink($errors);
+        @unlink($inputFile);
 
         return $status;
     }

@@ -182,3 +182,24 @@ When `codemode.hints` is `true` (default), the host scans the source and bridge 
 - **Completed mutations warning:** `These tool calls ran: create_refund (1). Do not repeat calls that change data.` (the second sentence is omitted when every tool in scope is marked read-only).
 
 Disable hints anytime by setting `'hints' => false` in `config/codemode.php`. See [Configuration](/configuration/).
+
+## A program the app keeps
+
+`execute_code` is the door for a model. The model writes the program, and the text that comes back is for the model.
+
+`Host::run()` is the door for a program the app keeps and runs again, with no model in the loop. The third argument is the record. The program reads it as `input`. The method returns the `RunResult`.
+
+```php
+$result = app(Host::class)->run($script, $bridge, $order);
+```
+
+```js
+const row = await tools.get_order({ id: input.id });
+return { total: row.total };
+```
+
+`input` is frozen. A write to it throws `TypeError`. A run that passes no record has `input === null`. A value that is not JSON data throws from `run()`. A value nested more than 500 levels ends the run with `limit`.
+
+`Host::check($source, $bridge)` looks at a program before the first run and does not call a tool. It reports a source that does not parse, a construct the profile can see as unsupported, and a written `tools.<name>` that is not on the bridge. A name built at run time (`tools[name]()`) is not on that list.
+
+A script a customer saved should use the [process runner](/runners/process/) or the [sandbox runner](/runners/sandbox/). The interpreter runs in the app process. It is the runner for a program the model writes.

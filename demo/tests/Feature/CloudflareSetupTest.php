@@ -69,7 +69,7 @@ function cfFakeWorker(string $dir, string $token): string
         if (($_SERVER['REQUEST_URI'] ?? '') !== '/health') { http_response_code(404); return true; }
         if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'Bearer '.getenv('FAKE_TOKEN')) { http_response_code(401); echo 'unauthorized'; return true; }
         header('Content-Type: application/json');
-        echo json_encode(['ok' => true, 'version' => 'loader-4/harness-4', 'lastExit' => null, 'cap' => ['day' => gmdate('Y-m-d'), 'count' => 5, 'cap' => 300]]);
+        echo json_encode(['ok' => true, 'version' => 'loader-5/harness-5', 'lastExit' => null, 'cap' => ['day' => gmdate('Y-m-d'), 'count' => 5, 'cap' => 300]]);
         return true;
         PHP);
     $proc = proc_open([PHP_BINARY, '-S', "127.0.0.1:{$port}", "{$dir}/fake/worker.php"], [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes, null, ['PATH' => (string) getenv('PATH'), 'FAKE_TOKEN' => $token]);
@@ -133,7 +133,7 @@ it('checks the Worker of the env file with one GET /health, and writes CODEMODE_
     [$status, $out] = cfInScratch($dir, [PHP_BINARY, 'artisan', 'codemode:install', 'cloudflare', '--no-interaction']);
 
     expect($status)->toBe(0, $out)
-        ->and($out)->toContain('loader-4/harness-4')
+        ->and($out)->toContain('loader-5/harness-5')
         ->and($out)->toContain('5 of 300')
         ->and($out)->not->toContain($token)
         ->and((string) file_get_contents("{$dir}/.env"))->toContain("\nCODEMODE_RUNNER=cloudflare\n");

@@ -98,6 +98,7 @@ async function cli() {
       case '--max-memory-bytes': opts.limits.maxMemoryBytes = numberOf(a, args[++i], 1); break;
       case '--now-ms': opts.nowMs = numberOf(a, args[++i]); break;
       case '--seed': opts.seed = numberOf(a, args[++i], 0, MAX_SEED); break;
+      case '--input-file': opts.inputFile = args[++i]; break;
       default:
         if (a.startsWith('--')) fail(`unknown option ${a}.`);
         positional.push(a);
@@ -133,7 +134,8 @@ async function cli() {
 
   let outcome;
   try {
-    outcome = await run(source, { names, call, limits: opts.limits, nowMs: opts.nowMs, seed: opts.seed });
+    const inputJson = opts.inputFile === undefined ? 'null' : readFileSync(opts.inputFile, 'utf8');
+    outcome = await run(source, { names, call, limits: opts.limits, nowMs: opts.nowMs, seed: opts.seed, inputJson });
   } catch (e) {
     fail(e.message);
   }
@@ -200,7 +202,7 @@ function stdioBridge() {
  * @param {{ names?: string[], call: (name: string, json: string) => Promise<{ok: true, json: string} | {ok: false, message: string} | {abort: true}>,
  *           limits?: object, nowMs?: number, seed?: number }} options
  */
-export function run(source, { names = [], call, limits = {}, nowMs, seed } = {}) {
+export function run(source, { names = [], call, limits = {}, nowMs, seed, inputJson = 'null' } = {}) {
   limits = { ...DEFAULT_LIMITS, ...limits };
   const inputs = {
     nowMs: nowMs ?? Date.now(),
@@ -221,7 +223,7 @@ export function run(source, { names = [], call, limits = {}, nowMs, seed } = {})
     let finished = false;
 
     const w = new Worker(SELF, {
-      workerData: { source, names, limits, inputs },
+      workerData: { source, names, limits, inputs, inputJson },
       execArgv: ['--experimental-vm-modules', '--no-warnings'],
       resourceLimits: { maxOldGenerationSizeMb: Math.max(8, Math.ceil(limits.maxMemoryBytes / 1048576)), stackSizeMb: 4 },
     });
@@ -501,7 +503,7 @@ export const MEMBERS = `(function () {
     if (proto !== undefined) out[path + '.prototype'] = getOwnPropertyNames(proto).sort();
   };
   for (const name of getOwnPropertyNames(globalThis).sort()) {
-    if (name === 'globalThis' || name === 'tools') continue;
+    if (name === 'globalThis' || name === 'tools' || name === 'input') continue;
     const v = valueOf(globalThis, name);
     if (v !== undefined) add(name, v);
   }
@@ -572,6 +574,16 @@ const SETUP = String.raw`(function (host, cfg) {
   }
   freeze(tools);
   defineProperty(G, 'tools', { value: tools, writable: false, enumerable: false, configurable: false });
+
+  // Rule 9.5: one frozen JSON value for this run. Null when the host passed none.
+  const deepFreeze = (v) => {
+    if (v !== null && typeof v === 'object') {
+      for (const key of ownKeys(v)) deepFreeze(v[key]);
+      freeze(v);
+    }
+    return v;
+  };
+  defineProperty(G, 'input', { value: deepFreeze(JSON.parse(cfg.inputJson == null ? 'null' : cfg.inputJson)), writable: false, enumerable: false, configurable: false });
 
   // Section 10: five console methods.
   const consoleObject = {
@@ -841,16 +853,16 @@ const SETUP = String.raw`(function (host, cfg) {
 })`;
 
 async function worker() {
-  const { source, names, limits, inputs } = workerData;
+  const { source, names, limits, inputs, inputJson } = workerData;
   const post = (m) => parentPort.postMessage(m);
   try {
-    runEngine(source, names, limits, inputs, post);
+    runEngine(source, names, limits, inputs, post, inputJson);
   } catch (e) {
     post({ kind: 'fault', message: `harness fault: ${e?.stack ?? e}` });
   }
 }
 
-function runEngine(source, names, limits, inputs, post) {
+function runEngine(source, names, limits, inputs, post, inputJson = 'null') {
   let ended = false;
   const endRun = (type, text, line = null, column = null) => {
     if (ended) return;
@@ -1236,6 +1248,7 @@ function runEngine(source, names, limits, inputs, post) {
     absent: PROFILE.absentGlobals,
     nowMs: inputs.nowMs,
     seed: inputs.seed,
+    inputJson,
   });
 
   // Rule 13.4: the globals of the realm are the profile list. A different node fails here.

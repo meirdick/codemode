@@ -10,19 +10,19 @@ it('agrees with reference/profile.json', function (): void {
     expect($json)->toBe(Profile::toArray());
 });
 
-it('has 65 globals and 34 absent globals, apart', function (): void {
-    expect(Profile::GLOBALS)->toHaveCount(65)
+it('has 66 globals and 34 absent globals, apart', function (): void {
+    expect(Profile::GLOBALS)->toHaveCount(66)
         ->and(Profile::ABSENT_GLOBALS)->toHaveCount(34)
         ->and(array_intersect(Profile::GLOBALS, Profile::ABSENT_GLOBALS))->toBe([])
-        ->and(Profile::GLOBALS)->toContain('structuredClone', 'tools', 'console', 'DisposableStack')
-        ->and(Profile::globalNames())->toHaveCount(99);
+        ->and(Profile::GLOBALS)->toContain('structuredClone', 'tools', 'input', 'console', 'DisposableStack')
+        ->and(Profile::globalNames())->toHaveCount(100);
 });
 
 it('is the node 26 vm list minus the absent names, plus structuredClone and tools (rule 13.4)', function (): void {
     $names = json_decode((string) shell_exec("node -e 'console.log(JSON.stringify(require(\"node:vm\").runInContext(\"Object.getOwnPropertyNames(globalThis)\", require(\"node:vm\").createContext({}))))'"), true);
 
     expect($names)->toHaveCount(68)
-        ->and([...array_values(array_diff($names, Profile::ABSENT_GLOBALS)), 'structuredClone', 'tools'])->toBe(Profile::GLOBALS);
+        ->and([...array_values(array_diff($names, Profile::ABSENT_GLOBALS)), 'structuredClone', 'tools', 'input'])->toBe(Profile::GLOBALS);
 });
 
 it('accepts the date texts of rule 13.7 and refuses others', function (string $text, bool $accepted): void {

@@ -15,7 +15,7 @@ Words: "must" is a rule. "may" is a choice. A tag such as (D20) names the decisi
 ## 2. Core package (PHP)
 
 2.1 Package `codemode/codemode`, namespace `CodeMode\`, `php: ^8.2`. It has no other dependency. Each class is in its own file under PSR-4. (D01, D61)
-2.2 `CodeMode\Contract::VERSION` is `1`. A runner package requires `codemode/codemode: ^0.1`. The first release of each package is 0.1.0, for contract 1 (rule 15.4). (D01, D63)
+2.2 `CodeMode\Contract::VERSION` is `1`. From package 0.2.0 a runner package requires `codemode/codemode: ^0.2`. The first release of each package was 0.1.0, for contract 1 (rule 15.4). (D01, D63, D68)
 
 2.3 Interfaces, in `CodeMode\Contracts`:
 
@@ -169,6 +169,7 @@ enum RunnerFault: string { case NotInstalled = 'not_installed'; case Misconfigur
 9.2 When `seed` is set, `Math.random()` is xorshift32. The state is the seed; a state of 0 becomes `0x2545F491`. Each call does `x ^= x << 13; x ^= x >>> 17; x ^= x << 5` on 32 bits and returns `x / 2^32` with x unsigned. Seed 42 gives `0.002643892541527748`, `0.660311977379024`, `0.11095708678476512`. (D02)
 9.3 Before the program starts, the PHP side of the runner replaces a null input: `nowMs` with the host clock in milliseconds, `seed` with `random_int(1, 4294967295)`. It sends both values to the engine in every run. So the program clock never moves during a run. In the replay bridge, every round of one run sends the same `nowMs` and `seed`. `RunResult::$inputs` holds the values that were sent. (D02)
 9.4 The time zone of the program is UTC on every runner. Local-time `Date` methods work in UTC. The default `Intl` time zone is UTC. `toString()` and `toTimeString()` end with `GMT+0000 (Coordinated Universal Time)`. (D03)
+9.5 `input` is one frozen JSON value for the run, a global that is not writable, enumerable or configurable. The host passes it as the last argument of `CodeRunner::run()`. Null, and a run that passes none, is JSON null. Assigning to `input` or to a property of it throws `TypeError`. A value that is not JSON data throws `InvalidArgumentException` from `run()`. A value nested more than 500 levels ends the run with `limit` and the message of `limitDepth`, before the program starts. `RunResult` does not echo the value. (D68)
 
 ## 10. Logs
 
@@ -200,7 +201,7 @@ enum RunnerFault: string { case NotInstalled = 'not_installed'; case Misconfigur
 12.1 A runner object may serve many runs. It carries no program state from one run to the next: no global, no change to a built-in, no file, no process. (D52)
 12.2 The Cloudflare runner loads a new Dynamic Worker for each run. It never reuses an isolate for a second run. (D52)
 12.3 The sandbox runner starts a new sandbox for each run. Contract 1 has no kept sandbox. (D52)
-12.4 Before the program starts, a runner checks the protocol version of its remote half: the engine `ready` message, the loader `started` message, the sandbox image label. A mismatch throws `RunnerUnavailable(misconfigured)`; the message names the command that updates it. Contract 1 is process protocol 2 and loader protocol `loader-4/harness-4`. (D67)
+12.4 Before the program starts, a runner checks the protocol version of its remote half: the engine `ready` message, the loader `started` message, the sandbox image label. A mismatch throws `RunnerUnavailable(misconfigured)`; the message names the command that updates it. Contract 1 is process protocol 3 and loader protocol `loader-5/harness-5`. Protocol 3 adds the `input` field of rule 9.5. (D67, D68)
 12.5 The runner takes the result, the error type, the error message, `toolCalls` and the logs from state that the program cannot reach. The harness keeps its own references to every built-in that it uses, taken before the program runs. No secret of the runner (run token, bearer token, URL) is readable from the program. (D73)
 12.6 When `run()` ends early (`RunAborted`, a Throwable from the bridge, the deadline), the runner stops the program at the remote half: it kills the process, sends the cancel message, or stops the sandbox. (D26)
 12.7 The process runner and the sandbox runner use the Rust engine `codemode-engine`. The stock `qjs` and Deno engines are not runners of contract 1. (D68)

@@ -51,7 +51,7 @@ Each folder in `packages/` is one Composer package. Each released package also h
 
 ## Status
 
-The packages are at version 0.1. Names and behavior can change before 1.0. Linux is the only tested platform. [CHANGELOG.md](CHANGELOG.md) lists the releases.
+The packages are at version 0.2. Names and behavior can change before 1.0. Linux is the only tested platform. [CHANGELOG.md](CHANGELOG.md) lists the releases.
 
 ## Develop
 

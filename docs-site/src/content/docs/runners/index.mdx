@@ -19,6 +19,8 @@ CODEMODE_RUNNER=interpreter
 
 The default is `interpreter`. Runner faults fail closed and never fall back silently to a different runner.
 
+Use `interpreter` for a program the model writes in `execute_code`. It needs no binary. It runs in the app process. A script a customer saved, or any program that did not come from the model in this request, needs a runner outside the app process: [`process`](/runners/process/) or [`sandbox`](/runners/sandbox/).
+
 ## Compare released runners
 
 | Feature | `interpreter` (default) | `process` | `workerd` | `cloudflare` | `sandbox` |
