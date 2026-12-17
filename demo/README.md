@@ -70,10 +70,10 @@ composer require codemode/runner-process
 php artisan codemode:install process    # runs vendor/bin/codemode-engine-install, runs `return 1`, writes CODEMODE_RUNNER=process
 ```
 
-Run it again after each `composer install` or `composer update` (in a deploy too: `php artisan codemode:install process --no-interaction`): the engine lives in the package directory, so a new `vendor/` removes it. The script downloads the engine from the release `engine-v0.1.0` of the repository. When it cannot (no network, or no release asset), build the engine from the source and give its path after `--`. The Composer package has no engine source: it is in `packages/runner-process/engine-rust` of the repository. The build needs cargo, the musl target and zig; Cargo builds in `~/.cache/codemode/engine-target`.
+Run it again after each `composer install` or `composer update` (in a deploy too: `php artisan codemode:install process --no-interaction`): the engine lives in the package directory, so a new `vendor/` removes it. The script downloads the engine from the release `engine-v0.2.0` of the repository. When it cannot (no network, or no release asset), build the engine from the source and give its path after `--`. The Composer package has no engine source: it is in `packages/runner-process/engine-rust` of the repository. The build needs cargo, the musl target and zig; Cargo builds in `~/.cache/codemode/engine-target`.
 
 ```bash
-git clone --branch engine-v0.1.0 https://github.com/meirdick/codemode ../codemode
+git clone --branch engine-v0.2.0 https://github.com/meirdick/codemode ../codemode
 ../codemode/packages/runner-process/engine-rust/build.sh --musl
 php artisan codemode:install process -- --from=../codemode/packages/runner-process/bin/codemode-engine-musl
 ```

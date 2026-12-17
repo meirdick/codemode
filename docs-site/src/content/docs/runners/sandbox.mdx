@@ -37,7 +37,7 @@ php artisan codemode:install sandbox
 php artisan codemode:runners
 ```
 
-No image is published. `codemode:install sandbox` builds the image `codemode-sandbox:0.1` on your host. When `return 1` already runs on the sandbox runner, it only writes `CODEMODE_RUNNER=sandbox`. Otherwise it:
+No image is published. `codemode:install sandbox` builds the image `codemode-sandbox:0.2` on your host. When `return 1` already runs on the sandbox runner, it only writes `CODEMODE_RUNNER=sandbox`. Otherwise it:
 
 1. Checks that the provider of the config (`docker` by default, `CODEMODE_SANDBOX_PROVIDER`) is in `PATH`. If it is not, it exits `1` before any script runs and writes nothing. When only the other provider is in `PATH`, it tells you to set `CODEMODE_SANDBOX_PROVIDER` to it.
 2. Runs `vendor/bin/codemode-engine-install` of `codemode/runner-process`, the same step as `php artisan codemode:install process`. It installs the static musl engine, and downloads nothing when the engine of this version is already in place. It does not write `CODEMODE_RUNNER=process`.
@@ -48,10 +48,10 @@ When a step fails, the command prints the cause, leaves `CODEMODE_RUNNER` unchan
 
 ## How the image is built
 
-`vendor/bin/codemode-sandbox-image --build` builds `codemode-sandbox:0.1` from the `image/Dockerfile` of the package (a `busybox:1.37-musl` base) and the installed engine:
+`vendor/bin/codemode-sandbox-image --build` builds `codemode-sandbox:0.2` from the `image/Dockerfile` of the package (a `busybox:1.37-musl` base) and the installed engine:
 
 - **Pinned engine:** it takes only a static musl engine whose SHA-256 is in the pinned list of `codemode/runner-process`.
-- **Labels:** it sets `codemode.protocol=2`, `codemode.version=0.1.0`, and `codemode.engine.sha256`. The runner checks the protocol and the engine labels before the first run and refuses an image that does not match (`misconfigured`). The check compares labels only: it does not verify the engine binary inside the image, so it catches a stale image, not an image that someone with write access to the daemon built to pass it.
+- **Labels:** it sets `codemode.protocol=3`, `codemode.version=0.2.0`, and `codemode.engine.sha256`. The runner checks the protocol and the engine labels before the first run and refuses an image that does not match (`misconfigured`). The check compares labels only: it does not verify the engine binary inside the image, so it catches a stale image, not an image that someone with write access to the daemon built to pass it.
 - **Base image:** Docker or Podman pulls the small busybox base image once, when it is not on the host. Every run uses `--pull never`, so a run never pulls an image.
 
 The script takes these arguments, also after `--` of `codemode:install sandbox`:
@@ -82,7 +82,7 @@ The image tag does not change with an engine patch release. After an update of `
 'sandbox' => [
     'driver' => 'sandbox',
     'provider' => env('CODEMODE_SANDBOX_PROVIDER', 'docker'), // docker | podman
-    'image' => env('CODEMODE_SANDBOX_IMAGE', 'codemode-sandbox:0.1'),
+    'image' => env('CODEMODE_SANDBOX_IMAGE', 'codemode-sandbox:0.2'),
     'start_timeout_ms' => 5000,
 ],
 ```
@@ -91,7 +91,7 @@ The image tag does not change with an engine patch release. After an update of `
 | --- | --- | --- | --- |
 | `driver` | none | `'sandbox'` | Must be `'sandbox'`. |
 | `provider` | `CODEMODE_SANDBOX_PROVIDER` | `'docker'` | `'docker'` or `'podman'`. Another value fails closed with `misconfigured`. |
-| `image` | `CODEMODE_SANDBOX_IMAGE` | `'codemode-sandbox:0.1'` | The image to run. It must carry the labels that `codemode-sandbox-image --build` sets. |
+| `image` | `CODEMODE_SANDBOX_IMAGE` | `'codemode-sandbox:0.2'` | The image to run. It must carry the labels that `codemode-sandbox-image --build` sets. |
 | `start_timeout_ms` | none | `5000` (published config) | The bound of one start attempt: image check, container start, and engine start. Without the key, the runner uses `10000`. Past it: `RunnerUnavailable(unreachable)`, retried once after 20 to 50 ms. |
 | `bridge` | none | `'stdin'` | How tool calls travel: `'stdin'`, `'mailbox'`, or `'replay'`. Not in the published config; add the key to change it. |
 
@@ -156,12 +156,12 @@ Inside the container, the engine applies the same layers as on the host: a secco
 | Message | What to do |
 | --- | --- |
 | `cannot run docker: it is not found in PATH (...). Install docker or podman.` | The PHP user has no `docker` in `PATH`. Install it, or set `CODEMODE_SANDBOX_PROVIDER=podman`. |
-| `the image codemode-sandbox:0.1 is missing. Run vendor/bin/codemode-sandbox-image --build.` | Run `php artisan codemode:install sandbox`. It also installs the engine first. |
-| `the image codemode-sandbox:0.1 has no codemode.engine.sha256 label, this version needs the static musl engine ...` | The image was built from another engine. Run `php artisan codemode:install sandbox`. |
+| `the image codemode-sandbox:0.2 is missing. Run vendor/bin/codemode-sandbox-image --build.` | Run `php artisan codemode:install sandbox`. It also installs the engine first. |
+| `the image codemode-sandbox:0.2 has no codemode.engine.sha256 label, this version needs the static musl engine ...` | The image was built from another engine. Run `php artisan codemode:install sandbox`. |
 | `docker did not answer within 5.0 s (start_timeout_ms)` | The daemon is stopped or slow. Check `docker info` as the PHP user. |
 | `The sandbox runner needs docker or podman, and neither is in PATH.` (install) | Install Docker or Podman, then run the install again. |
 | `vendor/bin/codemode-engine-install failed` (install) | The engine step failed; the lines above it give the cause. On a host with no network, run `php artisan codemode:install process -- --from=<path>` with a copy of the release asset, then run `php artisan codemode:install sandbox` again. |
-| `codemode-sandbox-image: no static musl engine of version 0.1.0 ...` | The image script found no musl engine. Run `php artisan codemode:install sandbox`, which installs the engine first, or pass `-- --build --engine=<path>`. |
+| `codemode-sandbox-image: no static musl engine of version 0.2.0 ...` | The image script found no musl engine. Run `php artisan codemode:install sandbox`, which installs the engine first, or pass `-- --build --engine=<path>`. |
 | `The sandbox runner uses docker (the provider of the sandbox block), and the arguments name --provider=podman.` (install) | Set `CODEMODE_SANDBOX_PROVIDER=podman` in `.env`, then run `php artisan codemode:install sandbox` without `--provider`. |
 
 ## Measured numbers

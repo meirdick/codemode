@@ -36,7 +36,7 @@ Skip this runner on macOS, Windows, Linux aarch64, or a host that disables `proc
 | macOS, Windows | No | The engine sandbox is a Linux seccomp filter. The runner gives `misconfigured` on any OS other than Linux, also with `binary` set. |
 | Linux x86_64 under CPU emulation (qemu-user, for example an amd64 container on an ARM host) | No | qemu-user has no seccomp, so the engine refuses to start (`unreachable`). |
 
-On a platform with no build, the install script and the runner name the OS and CPU, for example `codemode-engine 0.1.0 has no build for macOS aarch64.`, and list the runners that work there.
+On a platform with no build, the install script and the runner name the OS and CPU, for example `codemode-engine 0.2.0 has no build for macOS aarch64.`, and list the runners that work there.
 
 ## Quick start
 
@@ -68,7 +68,7 @@ php artisan codemode:install process -- --from=/path/to/codemode-engine-x86_64-l
 | Option / Variable | Purpose |
 | --- | --- |
 | `--from=<path>` | Installs a local file instead of downloading (for example, a release asset that you copied to an offline host). Its SHA-256 must still be in the pinned list. Needs no `ext-curl`. |
-| `--url=<base url>` | Downloads `<base url>/<asset name>` instead of the GitHub release, for example from a mirror. The base holds the asset file directly (`https://mirror.example/engine-v0.1.0` for `https://mirror.example/engine-v0.1.0/codemode-engine-x86_64-linux-musl`), not the root of the releases. `http` or `https`. |
+| `--url=<base url>` | Downloads `<base url>/<asset name>` instead of the GitHub release, for example from a mirror. The base holds the asset file directly (`https://mirror.example/engine-v0.2.0` for `https://mirror.example/engine-v0.2.0/codemode-engine-x86_64-linux-musl`), not the root of the releases. `http` or `https`. |
 | `CODEMODE_ENGINE_URL` | Same as `--url`. `--url` wins. A `CODEMODE_ENGINE_URL` line in your `.env` also reaches the script, but not while the config is cached (Laravel then does not read `.env`). |
 | `--to=<path>` | Writes the engine to another path. `codemode:install` then writes `CODEMODE_PROCESS_BINARY=<absolute path>` to `.env`. A relative `--to` path is taken from the app root. |
 

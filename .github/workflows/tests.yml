@@ -538,7 +538,7 @@ jobs:
         if: matrix.image
         run: |
           prlimit --core=1:1 php bin/codemode-sandbox-image --build --provider=docker </dev/null
-          tag="$(php -r 'require "vendor/autoload.php"; echo CodeMode\\Sandbox\\Image::TAG;')"
+          tag="$(php -r 'require "vendor/autoload.php"; echo CodeMode\Sandbox\Image::TAG;')"
           docker image inspect --format '{{json .Config.Labels}}' "$tag"
 
       # The image run: each test that needs the image must run (SANDBOX_REQUIRE_IMAGE=1), on the

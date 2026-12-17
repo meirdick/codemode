@@ -138,7 +138,7 @@ Unknown keys in the block fail with `misconfigured`. See [Process runner](/runne
 'sandbox' => [
     'driver' => 'sandbox',
     'provider' => env('CODEMODE_SANDBOX_PROVIDER', 'docker'), // docker | podman
-    'image' => env('CODEMODE_SANDBOX_IMAGE', 'codemode-sandbox:0.1'),
+    'image' => env('CODEMODE_SANDBOX_IMAGE', 'codemode-sandbox:0.2'),
     'start_timeout_ms' => 5000,
 ],
 ```
@@ -147,7 +147,7 @@ Unknown keys in the block fail with `misconfigured`. See [Process runner](/runne
 | --- | --- | --- | --- |
 | `driver` | none | `'sandbox'` | Must be `'sandbox'`. |
 | `provider` | `CODEMODE_SANDBOX_PROVIDER` | `'docker'` | `'docker'` or `'podman'`: the program that starts the containers. |
-| `image` | `CODEMODE_SANDBOX_IMAGE` | `'codemode-sandbox:0.1'` | The image that `codemode:install sandbox` builds. It must carry the protocol and engine labels of the build. |
+| `image` | `CODEMODE_SANDBOX_IMAGE` | `'codemode-sandbox:0.2'` | The image that `codemode:install sandbox` builds. It must carry the protocol and engine labels of the build. |
 | `bridge` | none | `'stdin'` | Not in the published block. `'stdin'`, `'mailbox'`, or `'replay'`. |
 | `start_timeout_ms` | none | `5000` (published config) | Startup deadline per attempt: image check, container start, and engine start. Without the key, the runner uses `10000`. |
 
