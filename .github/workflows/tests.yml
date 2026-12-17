@@ -531,13 +531,15 @@ jobs:
       - name: Install the dependencies
         run: composer update --no-interaction --no-progress --prefer-dist
 
-      # Only the image run builds the image: codemode-sandbox:0.1 from image/Dockerfile and the
-      # musl engine above. docker pulls the base image busybox by the digest in the Dockerfile.
+      # Only the image run builds the image from image/Dockerfile and the musl engine
+      # above. The tag is Image::TAG (codemode-sandbox:0.2 for package 0.2.0). docker
+      # pulls the base image busybox by the digest in the Dockerfile.
       - name: Build the image
         if: matrix.image
         run: |
           prlimit --core=1:1 php bin/codemode-sandbox-image --build --provider=docker </dev/null
-          docker image inspect --format '{{json .Config.Labels}}' codemode-sandbox:0.1
+          tag="$(php -r 'require "vendor/autoload.php"; echo CodeMode\\Sandbox\\Image::TAG;')"
+          docker image inspect --format '{{json .Config.Labels}}' "$tag"
 
       # The image run: each test that needs the image must run (SANDBOX_REQUIRE_IMAGE=1), on the
       # docker variants only (SANDBOX_VARIANTS), so the job needs no podman image.
@@ -548,8 +550,8 @@ jobs:
           SANDBOX_VARIANTS: docker stdin,docker mailbox,docker replay
         run: prlimit --core=1:1 vendor/bin/pest </dev/null
 
-      # No image is published, and these runs do not build one: each test that needs the image
-      # codemode-sandbox:0.1 skips.
+      # No image is published, and these runs do not build one: each test that needs the
+      # image Image::TAG names skips.
       - name: Suite
         if: ${{ ! matrix.image }}
         run: prlimit --core=1:1 vendor/bin/pest </dev/null
