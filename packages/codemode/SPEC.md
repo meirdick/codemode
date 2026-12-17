@@ -378,11 +378,11 @@ enum RunnerFault: string { case NotInstalled = 'not_installed'; case Misconfigur
 | `codemode-engine-install` | runner-process | Downloads the engine for the platform from the release assets, checks it against the SHA-256 list in the package source, checks the protocol version. |
 | `codemode-workerd` | runner-workerd | `--install` installs the tested workerd release with npm into the user cache and exits 0; it needs no token. Without `--install`: checks that `workerd --version` is at least the minimum that the package names (the first release that takes compatibility date 2026-12-01) and refuses an older binary. Writes the workerd config and runs the sidecar; URL and token from flags or the process env. Restarts workerd when `/health` gets no answer for `timeoutMs` + 3000 ms. |
 | `codemode-cloudflare-deploy` | runner-cloudflare | Deploys the loader and writes `CODEMODE_CLOUDFLARE_URL`, `CODEMODE_CLOUDFLARE_TOKEN` and `CODEMODE_CLOUDFLARE_WORKER`. |
-| `codemode-sandbox-image` | runner-sandbox | `--build` builds the image `codemode-sandbox:0.1` with docker or podman, from the installed static musl engine of `codemode/runner-process`. It needs both. No image is published, so `--build` is the only mode. The image carries the protocol label of rule 12.4. Without the image the runner gives `not_installed`. |
+| `codemode-sandbox-image` | runner-sandbox | `--build` builds the image `codemode-sandbox:0.2` with docker or podman, from the installed static musl engine of `codemode/runner-process`. It needs both. No image is published, so `--build` is the only mode. The image carries the protocol label of rule 12.4. Without the image the runner gives `not_installed`. |
 
 Local workerd limit: local workerd has no CPU limit per isolate. A busy program blocks every run of a shared sidecar for up to `timeoutMs` + about 3 s, until the restart; runs in flight at the restart get `RunnerUnavailable(lost)` (rule 11.3). The runner README says so.
 
-15.6 The sandbox image tag is the package version without the patch number (`codemode-sandbox:0.1` for 0.1.0). The app owner installs workerd. (D63)
+15.6 The sandbox image tag is the package version without the patch number (`codemode-sandbox:0.2` for 0.2.0). The app owner installs workerd. (D63, D68)
 15.7 If Laravel adopts the core or a runner, only Composer names change. The namespaces `CodeMode\…`, the driver names, the config key `codemode` and the env names stay. A moved package declares `replace` for its old name, and the fixed map of rule 14.10 lists the new Composer name. (D62)
 
 ## 16. Conformance

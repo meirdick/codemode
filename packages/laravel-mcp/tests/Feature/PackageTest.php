@@ -53,8 +53,8 @@ it('names the package and its requirements as rule 15.1 and 14.37 say', function
         ->and($composer['autoload']['psr-4'])->toBe(['CodeMode\\Mcp\\' => 'src/'])
         ->and($composer['require'])->toBe([
             'php' => '^8.2',
-            'codemode/codemode' => '^0.1.1',
-            'codemode/laravel' => '^0.1',
+            'codemode/codemode' => '^0.2.0',
+            'codemode/laravel' => '^0.2',
             'laravel/mcp' => '^1.4',
         ]);
 });
