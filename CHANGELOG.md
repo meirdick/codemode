@@ -2,7 +2,7 @@
 
 The releases of the packages in this repository. Before 1.0.0, a minor version can break.
 
-## 0.2.0 (2026-12-16)
+## 0.2.0 (2026-12-18)
 
 A program the app keeps can take a record and return the value. `execute_code` is unchanged and still passes no record.
 

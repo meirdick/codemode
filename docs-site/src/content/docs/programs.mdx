@@ -187,7 +187,7 @@ Disable hints anytime by setting `'hints' => false` in `config/codemode.php`. Se
 
 `execute_code` is the door for a model. The model writes the program, and the text that comes back is for the model.
 
-`Host::run()` is the door for a program the app keeps and runs again, with no model in the loop. The third argument is the record. The program reads it as `input`. The method returns the `RunResult`.
+`Host::run()` is the door for a program the app keeps and runs again, with no model in the loop. `Host::run()` and `Host::check()` are in 0.2.0 and later. The third argument is the record. The program reads it as `input`. The method returns the `RunResult`.
 
 ```php
 $result = app(Host::class)->run($script, $bridge, $order);
